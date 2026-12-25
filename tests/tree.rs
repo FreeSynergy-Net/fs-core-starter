@@ -64,13 +64,26 @@ fn t3_no_kernel_or_lib_crate_is_a_normal_dependency() {
     );
 }
 
+fn code_of(folder: &Path, out: &mut String) {
+    for entry in fs::read_dir(folder).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            code_of(&path, out);
+        } else {
+            out.push_str(&fs::read_to_string(&path).unwrap());
+        }
+    }
+}
+
 /// T-4: the code of the starter names no kernel or lib crate.
 #[test]
 fn t4_the_code_names_no_kernel_or_lib_crate() {
-    for entry in fs::read_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join("src")).unwrap() {
-        let text = fs::read_to_string(entry.unwrap().path()).unwrap();
-        for needle in ["fs_kernel_", "fs_lib_"] {
-            assert!(!text.contains(needle), "the code names {needle}");
-        }
+    let mut text = String::new();
+    code_of(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("src"),
+        &mut text,
+    );
+    for needle in ["fs_kernel_", "fs_lib_"] {
+        assert!(!text.contains(needle), "the code names {needle}");
     }
 }

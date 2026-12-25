@@ -40,11 +40,17 @@ fn judge(file: &File) -> Result<std::fs::Metadata, PackageFault> {
     Ok(meta)
 }
 
+/// Opens `name` in `parent` once, without following a link. A file is opened with `NONBLOCK`, so a FIFO in its place cannot make the
+/// open wait for a writer; `judge` and the plain-file check come after, on the open handle.
 fn open_in(parent: &OwnedFd, name: &str, directory: bool) -> Result<File, PackageFault> {
-    let mut flags = OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::CLOEXEC;
-    if directory {
-        flags |= OFlags::DIRECTORY;
-    }
+    let flags = OFlags::RDONLY
+        | OFlags::NOFOLLOW
+        | OFlags::CLOEXEC
+        | if directory {
+            OFlags::DIRECTORY
+        } else {
+            OFlags::NONBLOCK
+        };
     match openat(parent, name, flags, Mode::empty()) {
         Ok(handle) => Ok(File::from(handle)),
         Err(Errno::NOENT) => Err(PackageFault::NotInstalled),

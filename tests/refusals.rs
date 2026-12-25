@@ -199,3 +199,23 @@ fn d8_the_install_option_is_checked() {
     assert_eq!(request.install().unwrap().to_str(), Some("/srv/x"));
     assert_eq!(request.program().as_deref(), Some("tasks"));
 }
+
+/// D-9: a FIFO in place of `program.toml` is refused at once; the open does not wait for a writer.
+#[test]
+fn d9_a_fifo_in_place_of_the_program_file_is_refused_without_a_hang() {
+    use rustix::fs::{CWD, FileType, Mode, mknodat};
+    let rig = world(Start::Listens, idle());
+    rig.tasks();
+    let file = rig.install.join("tasks/program.toml");
+    std::fs::remove_file(&file).unwrap();
+    mknodat(CWD, &file, FileType::Fifo, Mode::from_raw_mode(0o644), 0).unwrap();
+    let (sender, receiver) = std::sync::mpsc::channel();
+    std::thread::scope(|scope| {
+        scope.spawn(|| sender.send(run(&rig, &["tasks"])).unwrap());
+        let done = receiver.recv_timeout(std::time::Duration::from_secs(5));
+        assert_eq!(
+            done.expect("the start hung on a FIFO"),
+            (Exit::Failed, vec!["package-untrusted".to_owned()])
+        );
+    });
+}

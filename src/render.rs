@@ -4,6 +4,7 @@
 //! the wait. The start frontend is resolved here, AFTER the command, from the program file (the format gives the program command only).
 
 use std::ffi::OsStr;
+use std::sync::Arc;
 use std::time::Duration;
 
 use fs_core_command::{FrontendName, Mode, Target};
@@ -15,15 +16,16 @@ use fs_core_module::run::EnsureError;
 
 use crate::exit::{Exit, Outcome};
 use crate::input::Request;
-use crate::instance::{Claim, Serving, claim};
+use crate::instance::{Check, Claim, Serving, claim};
 use crate::package::{PackageFault, read_program_file};
 use crate::ports::AsMint;
 use crate::starter::{Starter, refused};
 
-/// The words a later start hands over are read as a request to show a program: nothing else is taken.
-fn is_a_start(words: &[String]) -> bool {
+/// The words a later start hands over are read as a request to show THIS window's program: nothing else is taken.
+fn is_a_start_of(program: &str, words: &[String]) -> bool {
     Request::parse(OsStr::new(""), words).is_ok_and(|request| {
-        request.command().mode() == Mode::Render && request.program().is_some()
+        request.command().mode() == Mode::Render
+            && request.program().is_some_and(|named| named == program)
     })
 }
 
@@ -65,13 +67,9 @@ impl Starter<'_> {
             return Outcome::with_line(Exit::Usage, "frontend-unknown");
         };
         let words = [request.command().target_text()];
-        let serving = match claim(
-            self.runtime,
-            &program,
-            &words,
-            is_a_start,
-            self.timing.instance,
-        ) {
+        let own = program.clone();
+        let check: Check = Arc::new(move |words| is_a_start_of(&own, words));
+        let serving = match claim(self.runtime, &program, &words, &check, self.timing.instance) {
             Claim::HandedOver(true) => return Outcome::done(),
             Claim::HandedOver(false) => {
                 return Outcome::with_line(Exit::Failed, "instance-refused");
