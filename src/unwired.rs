@@ -1,17 +1,20 @@
-//! The ports of the binary in this head: nothing is wired to the door, the compositor or the workflow host yet.
+//! The ports of the binary at present: nothing is wired to the door, the compositor or the workflow host yet.
 //!
 //! Pattern: Null Object - every port answers "not available" in the way its contract allows, so the real parts (reading the input, finding
 //! the package, starting the modules) run and everything behind a missing part is refused with a code, never faked.
 
-use fs_core_command::{CodeWord, Command, CommandAnswer, Refusal, RefusalCode};
+use fs_core_command::{CodeWord, Command, CommandAnswer, FrontendName, Refusal, RefusalCode};
 use fs_core_compositor_contract::{
     ActorRef, Closed, Engine, EngineCode, EngineReadiness, EngineRefusal, EngineStatus, EventBatch,
     EventCursor, FrontendRef, LookRef, OpenWindow, Picture, Size, Target, WindowRef, refuse,
 };
 use fs_core_connector::Signed;
-use fs_core_value::ModuleName;
+use fs_core_value::{ModuleName, ProgramName};
 
 use crate::ports::{ActPort, Names, StampSource};
+
+/// The code of a refusal by a part that is not connected.
+pub const NOT_WIRED: &str = "not-wired";
 
 /// The door is not wired: it gives no stamp and names nobody.
 pub struct NoDoor;
@@ -34,11 +37,11 @@ impl StampSource for NoDoor {
 pub struct NoNames;
 
 impl Names for NoNames {
-    fn frontend(&self, _: &str, _: &str) -> Option<FrontendRef> {
+    fn frontend(&self, _: &ProgramName, _: &FrontendName) -> Option<FrontendRef> {
         None
     }
 
-    fn target(&self, _: &str, _: &str) -> Option<Target> {
+    fn target(&self, _: &ProgramName, _: &FrontendName) -> Option<Target> {
         None
     }
 }
@@ -49,7 +52,7 @@ pub struct NoWorkflowHost;
 impl ActPort for NoWorkflowHost {
     fn act(&self, _: &Command, _: &Signed) -> CommandAnswer {
         CommandAnswer::Refused(Refusal {
-            code: RefusalCode::Door(CodeWord::parse("not-wired").expect("a kebab door code")),
+            code: RefusalCode::Door(CodeWord::parse(NOT_WIRED).expect("a kebab door code")),
             detail: None,
         })
     }

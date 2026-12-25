@@ -17,7 +17,7 @@ use fs_core_compositor_contract::Engine as _;
 use fs_core_starter::instance::{Check, Claim, SOCKET_SUFFIX, claim};
 use fs_core_starter::{Exit, Outcome, Request};
 use support::ports::Recording;
-use support::{Start, arguments, private, program_text, record, world};
+use support::{Start, arguments, name, private, program_text, record, world};
 
 fn request(word: &str) -> Request {
     Request::parse(OsStr::new("fs-core-starter"), &arguments(&[word])).unwrap()
@@ -123,18 +123,18 @@ fn c4_a_left_over_socket_is_replaced() {
 #[test]
 fn c5_words_that_are_no_start_are_not_taken() {
     let rig = world(Start::Listens, idle());
-    let Claim::First(serving) = claim(&rig.runtime, "notes", &[], &check(), WAIT) else {
+    let Claim::First(serving) = claim(&rig.runtime, &name("notes"), &[], &check(), WAIT) else {
         panic!("the first claim serves");
     };
     let words = arguments(&["fs:tasks.delete-all"]);
     assert!(matches!(
-        claim(&rig.runtime, "notes", &words, &check(), WAIT),
+        claim(&rig.runtime, &name("notes"), &words, &check(), WAIT),
         Claim::HandedOver(false)
     ));
     assert!(serving.starts.try_recv().is_err());
     let words = arguments(&["fs:program/notes"]);
     assert!(matches!(
-        claim(&rig.runtime, "notes", &words, &check(), WAIT),
+        claim(&rig.runtime, &name("notes"), &words, &check(), WAIT),
         Claim::HandedOver(true)
     ));
     assert_eq!(serving.starts.recv_timeout(WAIT).unwrap(), words);
@@ -150,7 +150,7 @@ fn c6_a_runtime_folder_that_is_not_private_gives_no_place() {
     )
     .unwrap();
     assert!(matches!(
-        claim(&rig.runtime, "notes", &[], &check(), WAIT),
+        claim(&rig.runtime, &name("notes"), &[], &check(), WAIT),
         Claim::Unavailable("runtime-dir-not-private")
     ));
     rig.program("notes", &program_text("notes", &[], &[("page", true)]));

@@ -44,12 +44,14 @@ impl Exit {
         }
     }
 
-    /// The exit of a refusal: by the owner of its code.
+    /// The exit of a refusal: by the owner of its code. `not-wired` (a part that is not connected) is a failure of this start, not a refusal
+    /// by the door.
     #[must_use]
     pub fn of_refusal(code: &RefusalCode) -> Self {
         match code {
             RefusalCode::FormatSyntax(_) => Self::Usage,
             RefusalCode::WordUnknown => Self::WordUnknown,
+            RefusalCode::Door(code) if code.as_str() == crate::unwired::NOT_WIRED => Self::Failed,
             _ => Self::Forbidden,
         }
     }

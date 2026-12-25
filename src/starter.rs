@@ -4,17 +4,20 @@
 //! target, asks the module host to start what is needed, hands `Render` to the compositor and `Act` to the workflow host, and writes the
 //! answer through the format. Everything it uses is a port, given once.
 
+use std::os::fd::OwnedFd;
 use std::path::Path;
-use std::sync::Mutex;
+use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
 
 use fs_core_command::{CommandAnswer, Mode, Refusal};
 use fs_core_compositor_contract::Engine;
 use fs_core_format_command_line::answer_lines;
 use fs_core_module::run::ModuleHost;
+use fs_core_value::ProgramName;
 
 use crate::exit::{Exit, Outcome};
 use crate::input::Request;
+use crate::package::PackageFault;
 use crate::ports::{ActPort, Names, StampSource};
 
 /// The waits of the starter, as data the composition root may change.
@@ -62,7 +65,8 @@ pub struct Starter<'a> {
     pub(crate) names: &'a dyn Names,
     pub(crate) runtime: &'a Path,
     pub(crate) timing: Timing,
-    pub(crate) opened: Mutex<Vec<String>>,
+    pub(crate) opened: Mutex<Vec<ProgramName>>,
+    pub(crate) root: OnceLock<Result<OwnedFd, PackageFault>>,
 }
 
 /// The outcome of a refusal: its lines written through the format, and the exit by the owner of its code.
@@ -87,6 +91,7 @@ impl<'a> Starter<'a> {
             runtime: parts.runtime,
             timing: parts.timing,
             opened: Mutex::new(Vec::new()),
+            root: OnceLock::new(),
         }
     }
 

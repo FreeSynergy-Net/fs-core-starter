@@ -10,6 +10,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use fs_core_connector::frame::{read_frame, write_frame};
+use fs_core_value::ProgramName;
 use rustix::fs::{AtFlags, unlinkat};
 
 use super::serving::{Serving, listen};
@@ -55,7 +56,7 @@ fn hand_over(path: &Path, words: &[String], wait: Duration) -> io::Result<bool> 
 #[must_use]
 pub fn claim(
     runtime: &Path,
-    program: &str,
+    program: &ProgramName,
     words: &[String],
     check: &Check,
     wait: Duration,

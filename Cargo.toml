@@ -31,7 +31,7 @@ fs-core-format-program-file = { version = "0.1.0", registry = "freesynergy" }
 # The instance message of the contract.
 capnp = "0.27"
 # Open once without following a link, ask the open handle.
-rustix = { version = "1", default-features = false, features = ["fs", "std", "process"] }
+rustix = { version = "1", default-features = false, features = ["fs", "std", "process", "time"] }
 
 [dev-dependencies]
 # The fake compositor of the display kit.

@@ -3,11 +3,11 @@
 //! Pattern: Port - three small traits, each with the real part behind it chosen in one place (the composition root). The starter holds
 //! no door, no workflow host and no naming scheme of the compositor.
 
-use fs_core_command::{Command, CommandAnswer};
+use fs_core_command::{Command, CommandAnswer, FrontendName};
 use fs_core_compositor_contract::{ActorRef, FrontendRef, Target};
 use fs_core_connector::Signed;
 use fs_core_module::run::Mint;
-use fs_core_value::ModuleName;
+use fs_core_value::{ModuleName, ProgramName};
 
 /// Where the stamps and the actor come from. The real one is the door client of `fs-core-door` (the starter never mints: it carries what
 /// the door gave); a test gives a fake.
@@ -27,10 +27,10 @@ pub trait StampSource: Send + Sync {
 /// name, never how the display writes a reference to them.
 pub trait Names: Send + Sync {
     /// The reference to the frontend `frontend` of the program `program`; `None` when the compositor's world has no such name.
-    fn frontend(&self, program: &str, frontend: &str) -> Option<FrontendRef>;
+    fn frontend(&self, program: &ProgramName, frontend: &FrontendName) -> Option<FrontendRef>;
 
     /// The link target that opens the frontend `frontend` of the program `program` in the compositor that already runs.
-    fn target(&self, program: &str, frontend: &str) -> Option<Target>;
+    fn target(&self, program: &ProgramName, frontend: &FrontendName) -> Option<Target>;
 }
 
 /// The workflow host, as far as the starter needs it: it does an act and answers.

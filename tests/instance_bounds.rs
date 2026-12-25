@@ -20,7 +20,7 @@ use fs_core_starter::instance::{
     Check, Claim, MAX_WORD_BYTES, MAX_WORDS, SOCKET_SUFFIX, answered, claim, queue, request,
     serve_one,
 };
-use support::{Start, arguments, world};
+use support::{Start, arguments, name, world};
 
 const WAIT: Duration = Duration::from_secs(2);
 
@@ -120,13 +120,13 @@ fn i5_words_for_another_program_are_refused() {
         fs_core_command::CommandAnswer::Record(support::record()),
     );
     let check: Check = Arc::new(|words: &[String]| words == ["fs:program/notes"]);
-    let Claim::First(serving) = claim(&rig.runtime, "notes", &[], &check, WAIT) else {
+    let Claim::First(serving) = claim(&rig.runtime, &name("notes"), &[], &check, WAIT) else {
         panic!("the first claim serves");
     };
     for other in ["fs:program/tasks", "fs:tasks.new-task"] {
         let sent = arguments(&[other]);
         assert!(matches!(
-            claim(&rig.runtime, "notes", &sent, &check, WAIT),
+            claim(&rig.runtime, &name("notes"), &sent, &check, WAIT),
             Claim::HandedOver(false)
         ));
     }
@@ -142,7 +142,7 @@ fn i6_the_socket_is_removed_through_the_handle() {
         fs_core_command::CommandAnswer::Record(support::record()),
     );
     let check: Check = Arc::new(takes_all);
-    let Claim::First(serving) = claim(&rig.runtime, "notes", &[], &check, WAIT) else {
+    let Claim::First(serving) = claim(&rig.runtime, &name("notes"), &[], &check, WAIT) else {
         panic!("the first claim serves");
     };
     let moved = rig.dir.path().join("moved");

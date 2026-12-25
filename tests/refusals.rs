@@ -159,5 +159,11 @@ fn d8_the_install_option_is_checked() {
     )
     .unwrap();
     assert_eq!(request.install().unwrap().to_str(), Some("/srv/x"));
-    assert_eq!(request.program().as_deref(), Some("tasks"));
+    assert_eq!(
+        request
+            .program()
+            .map(|program| program.to_string())
+            .as_deref(),
+        Some("tasks")
+    );
 }

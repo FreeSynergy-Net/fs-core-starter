@@ -7,6 +7,7 @@
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU32, Ordering};
 
+use fs_core_command::FrontendName;
 use fs_core_command::{Command, CommandAnswer, encode};
 use fs_core_compositor_contract::{
     ActorRef, Closed, Engine, EngineRefusal, EngineStatus, EventBatch, EventCursor, FrontendRef,
@@ -16,7 +17,7 @@ use fs_core_compositor_kit::FakeEngine;
 use fs_core_connector::Signed;
 use fs_core_starter::{ActPort, Names, StampSource};
 use fs_core_value::ModuleName;
-use fs_core_value::{PartyKind, PersonRef, Reference};
+use fs_core_value::{PartyKind, PersonRef, ProgramName, Reference};
 
 pub fn reference(text: &str) -> Reference {
     Reference::parse(text).expect("a valid reference")
@@ -58,13 +59,13 @@ impl StampSource for FakeDoor {
 pub struct FakeNames;
 
 impl Names for FakeNames {
-    fn frontend(&self, program: &str, frontend: &str) -> Option<FrontendRef> {
+    fn frontend(&self, program: &ProgramName, frontend: &FrontendName) -> Option<FrontendRef> {
         Some(FrontendRef(reference(&format!(
             "urn:fs:frontend:{program}:{frontend}"
         ))))
     }
 
-    fn target(&self, program: &str, frontend: &str) -> Option<Target> {
+    fn target(&self, program: &ProgramName, frontend: &FrontendName) -> Option<Target> {
         let reference_of = self.frontend(program, frontend)?;
         Some(Target {
             kind: reference_of.0.clone(),

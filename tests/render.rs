@@ -10,6 +10,7 @@ mod support;
 use std::ffi::OsStr;
 
 use fs_core_command::CommandAnswer;
+use fs_core_command::FrontendName;
 use fs_core_compositor_contract::WindowExit;
 use fs_core_compositor_contract::{ActorRef, Engine as _, FrontendRef};
 use fs_core_starter::Names as _;
@@ -38,7 +39,9 @@ fn started(
 }
 
 fn frontend(program: &str, name: &str) -> FrontendRef {
-    FakeNames.frontend(program, name).unwrap()
+    FakeNames
+        .frontend(&support::name(program), &FrontendName::parse(name).unwrap())
+        .unwrap()
 }
 
 /// B-1: `tasks` opens ONE window with the start frontend of the program file and the actor of the stamp; the exit is `Ok`.

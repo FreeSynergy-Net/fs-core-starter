@@ -13,19 +13,26 @@ use fs_core_compositor_contract::{
 };
 use fs_core_format_program_file::{Frontend, ProgramFile};
 use fs_core_module::run::EnsureError;
+use fs_core_value::ProgramName;
 
 use crate::exit::{Exit, Outcome};
 use crate::input::Request;
 use crate::instance::{Check, Claim, Serving, claim};
-use crate::package::{PackageFault, read_program_file};
+use crate::package::{PackageFault, open_root, read_program_file};
 use crate::ports::AsMint;
 use crate::starter::{Starter, refused};
 
-/// The words a later start hands over are read as a request to show THIS window's program: nothing else is taken.
-fn is_a_start_of(program: &str, words: &[String]) -> bool {
+/// The words a later start hands over are read as a request to show THIS window's program in the frontend it runs in (or in none named):
+/// nothing else is taken. A start that asks for another frontend would only raise the window and lose its request, so it is refused.
+fn is_a_start_of(program: &ProgramName, frontend: &FrontendName, words: &[String]) -> bool {
     Request::parse(OsStr::new(""), words).is_ok_and(|request| {
+        let asked = match request.command().target() {
+            Target::Program { frontend, .. } => frontend.as_ref(),
+            _ => None,
+        };
         request.command().mode() == Mode::Render
-            && request.program().is_some_and(|named| named == program)
+            && request.program().as_ref() == Some(program)
+            && asked.is_none_or(|named| named == frontend)
     })
 }
 
@@ -40,12 +47,15 @@ fn engine_outcome(refusal: &EngineRefusal) -> Outcome {
     )
 }
 
-fn start_frontend<'f>(file: &'f ProgramFile, wanted: Option<&str>) -> Option<&'f Frontend> {
+fn start_frontend<'f>(
+    file: &'f ProgramFile,
+    wanted: Option<&FrontendName>,
+) -> Option<&'f Frontend> {
     match wanted {
         Some(name) => file
             .frontends()
             .iter()
-            .find(|frontend| frontend.name.as_str() == name),
+            .find(|frontend| frontend.name == *name),
         None => file.start_frontend(),
     }
 }
@@ -56,7 +66,7 @@ impl Starter<'_> {
             return Outcome::with_line(Exit::Usage, "render-target-unsupported");
         };
         let wanted = match request.command().target() {
-            Target::Program { frontend, .. } => frontend.as_ref().map(FrontendName::as_str),
+            Target::Program { frontend, .. } => frontend.as_ref(),
             _ => None,
         };
         let file = match self.package(&program) {
@@ -67,8 +77,8 @@ impl Starter<'_> {
             return Outcome::with_line(Exit::Usage, "frontend-unknown");
         };
         let words = [request.command().target_text()];
-        let own = program.clone();
-        let check: Check = Arc::new(move |words| is_a_start_of(&own, words));
+        let (own, running) = (program.clone(), frontend.name.clone());
+        let check: Check = Arc::new(move |words| is_a_start_of(&own, &running, words));
         let serving = match claim(self.runtime, &program, &words, &check, self.timing.instance) {
             Claim::HandedOver(true) => return Outcome::done(),
             Claim::HandedOver(false) => {
@@ -80,7 +90,7 @@ impl Starter<'_> {
         if let Err(outcome) = self.modules_of(&file) {
             return outcome;
         }
-        let window = match self.open(&program, frontend.name.as_str()) {
+        let window = match self.open(&program, &frontend.name) {
             Ok(window) => window,
             Err(outcome) => return outcome,
         };
@@ -92,9 +102,15 @@ impl Starter<'_> {
         outcome
     }
 
-    fn package(&self, program: &str) -> Result<ProgramFile, Outcome> {
-        let root = self.modules.installed().root().to_owned();
-        read_program_file(&root, program).map_err(|fault| match fault {
+    fn package(&self, program: &ProgramName) -> Result<ProgramFile, Outcome> {
+        let root = self
+            .root
+            .get_or_init(|| open_root(self.modules.installed().root()));
+        let read = match root {
+            Ok(root) => read_program_file(root, program),
+            Err(fault) => Err(fault.clone()),
+        };
+        read.map_err(|fault| match fault {
             PackageFault::NotInstalled => Outcome::with_line(
                 Exit::NotInstalled,
                 format!("program-not-installed: {program}"),
@@ -119,7 +135,7 @@ impl Starter<'_> {
 
     /// The first program opens a window of its own; a program started when the compositor already holds a window is opened as a target of
     /// the SAME compositor (never a second one).
-    fn open(&self, program: &str, frontend: &str) -> Result<WindowRef, Outcome> {
+    fn open(&self, program: &ProgramName, frontend: &FrontendName) -> Result<WindowRef, Outcome> {
         let mut opened = self
             .opened
             .lock()
@@ -137,7 +153,7 @@ impl Starter<'_> {
             self.engine.open_target(None, target)
         };
         let window = result.map_err(|refusal| engine_outcome(&refusal))?;
-        opened.push(program.to_owned());
+        opened.push(program.clone());
         Ok(window)
     }
 

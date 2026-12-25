@@ -12,6 +12,7 @@ use std::path::Path;
 
 use fs_core_command::{FormatName, Refusal, RefusalCode};
 use fs_core_format_program_file::{FORMAT_NAME, MAX_TEXT, ProgramFile, parse};
+use fs_core_value::ProgramName;
 use rustix::fs::{Mode, OFlags, openat};
 use rustix::io::Errno;
 
@@ -40,16 +41,17 @@ fn judge(file: &File) -> Result<std::fs::Metadata, PackageFault> {
     Ok(meta)
 }
 
-/// Opens `name` in `parent` once, without following a link. A file is opened with `NONBLOCK`, so a FIFO in its place cannot make the
-/// open wait for a writer; `judge` and the plain-file check come after, on the open handle.
+/// Opens `name` in `parent` once, without following a link. EVERY open of the chain is `NONBLOCK`, so a FIFO in the place of a folder or the
+/// file cannot make the open wait for a writer (a plain file or a folder ignores the flag); the checks come after, on the open handle.
 fn open_in(parent: &OwnedFd, name: &str, directory: bool) -> Result<File, PackageFault> {
     let flags = OFlags::RDONLY
         | OFlags::NOFOLLOW
         | OFlags::CLOEXEC
+        | OFlags::NONBLOCK
         | if directory {
             OFlags::DIRECTORY
         } else {
-            OFlags::NONBLOCK
+            OFlags::empty()
         };
     match openat(parent, name, flags, Mode::empty()) {
         Ok(handle) => Ok(File::from(handle)),
@@ -59,23 +61,30 @@ fn open_in(parent: &OwnedFd, name: &str, directory: bool) -> Result<File, Packag
     }
 }
 
-fn open_root(path: &Path) -> Result<File, PackageFault> {
-    let flags = OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::DIRECTORY | OFlags::CLOEXEC;
-    match rustix::fs::open(path, flags, Mode::empty()) {
-        Ok(handle) => Ok(File::from(handle)),
-        Err(_) => Err(PackageFault::Refused("package-untrusted")),
-    }
+/// Opens the install folder once; the handle is kept and every program is read through it, so the folder is never opened by its path a
+/// second time.
+///
+/// # Errors
+/// [`PackageFault::Refused`] when it is no folder of this user that others cannot write to.
+pub fn open_root(path: &Path) -> Result<OwnedFd, PackageFault> {
+    let flags =
+        OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::DIRECTORY | OFlags::CLOEXEC | OFlags::NONBLOCK;
+    let handle = rustix::fs::open(path, flags, Mode::empty())
+        .map_err(|_| PackageFault::Refused("package-untrusted"))?;
+    let root = File::from(handle);
+    judge(&root)?;
+    Ok(OwnedFd::from(root))
 }
 
-/// The program file of the program `program` in the install folder `install`.
+/// The program file of the program `program` in the install folder `root` (the handle of [`open_root`]).
 ///
 /// # Errors
 /// [`PackageFault`]: not installed, a failed check, or a refusal of the format.
-pub fn read_program_file(install: &Path, program: &str) -> Result<ProgramFile, PackageFault> {
-    let root = open_root(install)?;
-    judge(&root)?;
-    let root = OwnedFd::from(root);
-    let folder = open_in(&root, program, true)?;
+pub fn read_program_file(
+    root: &OwnedFd,
+    program: &ProgramName,
+) -> Result<ProgramFile, PackageFault> {
+    let folder = open_in(root, &program.to_string(), true)?;
     judge(&folder)?;
     let folder = OwnedFd::from(folder);
     let file = open_in(&folder, PROGRAM_FILE, false)?;

@@ -43,7 +43,7 @@ pub struct Row {
     pub check: fn(&Install) -> Verdict,
 }
 
-/// All rows, in the order of the page.
+/// All rows, in the order of the cases.
 pub const ROWS: [Row; 15] = [
     Row {
         id: "case1-window",

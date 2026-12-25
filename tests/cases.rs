@@ -1,4 +1,4 @@
-//! The case runner: the four cases of the core design run from a dev install folder, one line per row: `green <id> <reason>` or
+//! The case runner: the four cases run from a dev install folder, one line per row: `green <id> <reason>` or
 //! `red <id> <reason>`. A red row names the part that is not wired yet.
 //!
 //! The test has no harness (`harness = false`). By default it prints the table and exits 0, so the normal `cargo test` stays green while

@@ -20,9 +20,8 @@ use std::time::{Duration, Instant};
 use fs_core_command::CommandAnswer;
 use fs_core_compositor_contract::Engine;
 use fs_core_compositor_kit::FakeEngine;
-use fs_core_module::installed::Installed;
 use fs_core_module::run::{Levels, Limits, ModuleHost};
-use fs_core_starter::{Parts, Starter, Timing};
+use fs_core_starter::{Clock, Parts, Starter, Timing, open_installed};
 
 pub use fakes::Start;
 use fakes::{FakeStarter, Seen};
@@ -45,6 +44,20 @@ pub fn record() -> fs_core_value::ObjectId {
         0x01, 0x93, 0xf5, 0xc2, 0, 0, 0x70, 0, 0x80, 0, 0, 0, 0, 0, 0, 1,
     ])
     .unwrap()
+}
+
+/// A clock that always says the same.
+pub struct FixedClock(pub u64);
+
+impl Clock for FixedClock {
+    fn now_ms(&self) -> u64 {
+        self.0
+    }
+}
+
+pub fn name(text: &str) -> fs_core_value::ProgramName {
+    use fs_core_value::CheckedName as _;
+    fs_core_value::ProgramName::parse(text).unwrap()
 }
 
 pub fn private(path: &PathBuf) {
@@ -129,7 +142,7 @@ impl World {
     /// A starter over the install folder as it is now.
     pub fn starter(&self) -> Starter<'_> {
         let host = ModuleHost::new(
-            Installed::open(&self.install, 0).unwrap(),
+            open_installed(&self.install, &FixedClock(1234)).unwrap(),
             Box::new(FakeStarter {
                 how: self.start,
                 seen: Arc::clone(&self.seen),

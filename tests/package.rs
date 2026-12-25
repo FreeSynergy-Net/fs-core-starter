@@ -80,3 +80,27 @@ fn d9_a_fifo_in_place_of_the_program_file_is_refused_without_a_hang() {
         );
     });
 }
+
+/// D-10: a FIFO where the package folder is expected is refused at once, without a hang.
+#[test]
+fn d10_a_fifo_in_place_of_the_package_folder_is_refused_without_a_hang() {
+    use rustix::fs::{CWD, FileType, Mode, mknodat};
+    let rig = world(Start::Listens, idle());
+    mknodat(
+        CWD,
+        rig.install.join("tasks"),
+        FileType::Fifo,
+        Mode::from_raw_mode(0o644),
+        0,
+    )
+    .unwrap();
+    let (sender, receiver) = std::sync::mpsc::channel();
+    std::thread::scope(|scope| {
+        scope.spawn(|| sender.send(run(&rig, &["tasks"])).unwrap());
+        let done = receiver.recv_timeout(std::time::Duration::from_secs(5));
+        assert_eq!(
+            done.expect("the start hung on a FIFO"),
+            (Exit::Failed, vec!["package-untrusted".to_owned()])
+        );
+    });
+}

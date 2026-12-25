@@ -1,6 +1,6 @@
 //! The starter of the new core: one input in, one window or one answer out. It knows no notation itself.
 //!
-//! The job (one page of the core design): take ONE input, hand it to its format, find the owner of the target, ask the module host to start
+//! The job: take ONE input, hand it to its format, find the owner of the target, ask the module host to start
 //! what is needed, hand `Render` to the compositor or `Act` to the workflow host, and write the output through the format. Nothing else. No
 //! drawing crate and no engine is in its tree; the compositor is reached through its contract only.
 //!
@@ -17,6 +17,7 @@
 #![warn(clippy::pedantic)]
 
 mod act;
+pub mod clock;
 mod exit;
 pub mod input;
 pub mod instance;
@@ -26,6 +27,7 @@ mod render;
 mod starter;
 pub mod unwired;
 
+pub use clock::{Clock, MonotonicClock, open_installed};
 pub use exit::{Exit, Outcome};
 pub use input::Request;
 pub use ports::{ActPort, AsMint, Names, StampSource};

@@ -2,13 +2,14 @@
 //!
 //! Pattern: Adapter - the starter reads no notation itself. A program's bare name (`tasks`, or `fs-tasks` as argv0) is turned into the
 //! text `fs:program/<name>` and handed to the command-line format together with the other arguments; the format reads and checks it.
-//! Only the option `--dev-install <folder>` is the starter's own: it names the install folder of the first wave.
+//! Only the option `--dev-install <folder>` is the starter's own: it names the development install folder.
 
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
 use fs_core_command::{Command, FormatName, Refusal, RefusalCode, Target};
 use fs_core_format_command_line::{FORMAT_NAME, parse};
+use fs_core_value::ProgramName;
 
 /// The option that names the install folder.
 pub const DEV_INSTALL: &str = "--dev-install";
@@ -114,9 +115,9 @@ impl Request {
 
     /// The program the command opens, if it is a program command.
     #[must_use]
-    pub fn program(&self) -> Option<String> {
+    pub fn program(&self) -> Option<ProgramName> {
         match self.command.target() {
-            Target::Program { name, .. } => Some(name.to_string()),
+            Target::Program { name, .. } => Some(name.clone()),
             _ => None,
         }
     }
