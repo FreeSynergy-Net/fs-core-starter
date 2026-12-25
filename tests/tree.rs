@@ -4,72 +4,12 @@
 //!
 //! Pattern: Architecture test - reads the manifest and the lock, never builds anything.
 
-use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
 
-const FORBIDDEN: [&str; 7] = ["blinc", "bevy", "engine", "wgpu", "winit", "skia", "vello"];
-const OWN: &str = "fs-core-starter";
+mod support;
 
-fn read(name: &str) -> String {
-    fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(name)).unwrap()
-}
-
-/// The package names of a manifest table such as `[dependencies]`.
-fn table(manifest: &str, header: &str) -> Vec<String> {
-    manifest
-        .lines()
-        .skip_while(|line| line.trim() != header)
-        .skip(1)
-        .take_while(|line| !line.starts_with('['))
-        .filter_map(|line| line.split_once('=').map(|(name, _)| name.trim().to_owned()))
-        .filter(|name| !name.starts_with('#') && !name.is_empty())
-        .collect()
-}
-
-/// `name -> its dependency names` from the lock (a dependency line is `"name"` or `"name version (source)"`).
-fn lock_graph(lock: &str) -> BTreeMap<String, Vec<String>> {
-    let mut graph = BTreeMap::new();
-    let mut current: Option<String> = None;
-    let mut in_list = false;
-    for line in lock.lines() {
-        if let Some(name) = line.strip_prefix("name = ") {
-            let name = name.trim_matches('"').to_owned();
-            graph.entry(name.clone()).or_insert_with(Vec::new);
-            current = Some(name);
-        } else if line.starts_with("dependencies = [") {
-            in_list = true;
-        } else if in_list && line.trim() == "]" {
-            in_list = false;
-        } else if in_list {
-            let entry = line.trim().trim_end_matches(',').trim_matches('"');
-            let name = entry.split(' ').next().unwrap_or_default().to_owned();
-            if let Some(list) = current.as_ref().and_then(|c| graph.get_mut(c)) {
-                list.push(name);
-            }
-        }
-    }
-    graph
-}
-
-fn normal_closure() -> BTreeSet<String> {
-    let dev: BTreeSet<String> = table(&read("Cargo.toml"), "[dev-dependencies]")
-        .into_iter()
-        .collect();
-    let graph = lock_graph(&read("Cargo.lock"));
-    let mut seen = BTreeSet::new();
-    let mut todo: Vec<String> = graph[OWN]
-        .iter()
-        .filter(|name| !dev.contains(*name))
-        .cloned()
-        .collect();
-    while let Some(name) = todo.pop() {
-        if seen.insert(name.clone()) {
-            todo.extend(graph.get(&name).cloned().unwrap_or_default());
-        }
-    }
-    seen
-}
+use support::tree::{FORBIDDEN, lock_graph, normal_closure, read, table};
 
 /// T-1: no drawing crate and no engine is in the tree of the starter.
 #[test]
