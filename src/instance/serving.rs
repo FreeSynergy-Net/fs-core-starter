@@ -15,8 +15,8 @@ use std::time::Duration;
 use fs_core_connector::frame::{read_frame, write_frame};
 use fs_core_connector::{PeerLookup, RealPeers, accept};
 
+use super::claim::{Check, forget, through};
 use super::wire::{reply, words_of};
-use super::{Check, forget, through};
 
 /// How many hand-overs wait for the window; more are answered `accepted = false`.
 const QUEUE: usize = 16;

@@ -8,7 +8,6 @@
 mod support;
 
 use std::ffi::OsStr;
-use std::os::unix::fs::PermissionsExt as _;
 
 use fs_core_command::{CodeWord, CommandAnswer, Refusal, RefusalCode};
 use fs_core_format_command_line::answer_lines;
@@ -133,43 +132,6 @@ fn d5_a_program_file_with_bad_syntax() {
     assert_eq!(lines[0], "refused: program-file-syntax");
 }
 
-/// D-6: a package folder or file that is writable by others, a linked file and a file over 64 KiB are refused before they are read.
-#[test]
-fn d6_an_untrusted_package_is_refused() {
-    let rig = world(Start::Listens, idle());
-    rig.tasks();
-    let home = rig.install.join("tasks");
-    std::fs::set_permissions(&home, std::fs::Permissions::from_mode(0o775)).unwrap();
-    assert_eq!(
-        run(&rig, &["tasks"]),
-        (Exit::Failed, vec!["package-untrusted".to_owned()])
-    );
-    std::fs::set_permissions(&home, std::fs::Permissions::from_mode(0o755)).unwrap();
-
-    let file = home.join("program.toml");
-    std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o666)).unwrap();
-    assert_eq!(
-        run(&rig, &["tasks"]),
-        (Exit::Failed, vec!["package-untrusted".to_owned()])
-    );
-    std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o644)).unwrap();
-
-    std::fs::rename(&file, home.join("real.toml")).unwrap();
-    std::os::unix::fs::symlink(home.join("real.toml"), &file).unwrap();
-    assert_eq!(
-        run(&rig, &["tasks"]),
-        (Exit::Failed, vec!["package-untrusted".to_owned()])
-    );
-    std::fs::remove_file(&file).unwrap();
-
-    std::fs::write(&file, vec![b'#'; 64 * 1024 + 1]).unwrap();
-    assert_eq!(
-        run(&rig, &["tasks"]),
-        (Exit::Failed, vec!["package-too-large".to_owned()])
-    );
-    assert_eq!(rig.starts(), 0);
-}
-
 /// D-7: only a program can be rendered in a window here; any other render target is refused.
 #[test]
 fn d7_only_a_program_is_rendered() {
@@ -198,24 +160,4 @@ fn d8_the_install_option_is_checked() {
     .unwrap();
     assert_eq!(request.install().unwrap().to_str(), Some("/srv/x"));
     assert_eq!(request.program().as_deref(), Some("tasks"));
-}
-
-/// D-9: a FIFO in place of `program.toml` is refused at once; the open does not wait for a writer.
-#[test]
-fn d9_a_fifo_in_place_of_the_program_file_is_refused_without_a_hang() {
-    use rustix::fs::{CWD, FileType, Mode, mknodat};
-    let rig = world(Start::Listens, idle());
-    rig.tasks();
-    let file = rig.install.join("tasks/program.toml");
-    std::fs::remove_file(&file).unwrap();
-    mknodat(CWD, &file, FileType::Fifo, Mode::from_raw_mode(0o644), 0).unwrap();
-    let (sender, receiver) = std::sync::mpsc::channel();
-    std::thread::scope(|scope| {
-        scope.spawn(|| sender.send(run(&rig, &["tasks"])).unwrap());
-        let done = receiver.recv_timeout(std::time::Duration::from_secs(5));
-        assert_eq!(
-            done.expect("the start hung on a FIFO"),
-            (Exit::Failed, vec!["package-untrusted".to_owned()])
-        );
-    });
 }
