@@ -8,7 +8,7 @@
 fn main() -> std::process::ExitCode {
     use std::path::{Path, PathBuf};
 
-    use fs_core_contract::command::CommandAnswer;
+    use fs_core_command::CommandAnswer;
     use fs_core_format_command_line::answer_lines;
     use fs_core_module::installed::Installed;
     use fs_core_module::run::{Levels, Limits, ModuleHost, ProcessStarter};

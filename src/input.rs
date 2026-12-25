@@ -7,7 +7,7 @@
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
-use fs_core_contract::command::{Command, FormatName, Refusal, RefusalCode, Target};
+use fs_core_command::{Command, FormatName, Refusal, RefusalCode, Target};
 use fs_core_format_command_line::{FORMAT_NAME, parse};
 
 /// The option that names the install folder.

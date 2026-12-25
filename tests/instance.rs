@@ -11,19 +11,19 @@ use std::ffi::OsStr;
 use std::os::unix::net::UnixListener;
 use std::time::{Duration, Instant};
 
+use fs_core_command::CommandAnswer;
 use fs_core_compositor_contract::Engine as _;
-use fs_core_contract::command::{CommandAnswer, WindowState};
 use fs_core_starter::instance::{Claim, SOCKET_SUFFIX, claim};
 use fs_core_starter::{Exit, Outcome, Request};
 use support::ports::Recording;
-use support::{Start, arguments, private, program_text, world};
+use support::{Start, arguments, private, program_text, record, world};
 
 fn request(word: &str) -> Request {
     Request::parse(OsStr::new("fs-core-starter"), &arguments(&[word])).unwrap()
 }
 
 fn idle() -> CommandAnswer {
-    CommandAnswer::WindowState(WindowState::Closed)
+    CommandAnswer::Record(record())
 }
 
 const WAIT: Duration = Duration::from_secs(2);

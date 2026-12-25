@@ -7,16 +7,16 @@
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU32, Ordering};
 
+use fs_core_command::{Command, CommandAnswer, encode};
 use fs_core_compositor_contract::{
     ActorRef, Closed, Engine, EngineRefusal, EngineStatus, EventBatch, EventCursor, FrontendRef,
     LookRef, OpenWindow, Picture, Size, Target, WindowRef,
 };
 use fs_core_compositor_kit::FakeEngine;
 use fs_core_connector::Signed;
-use fs_core_contract::command::{Command, CommandAnswer, encode};
-use fs_core_module::shared::ModuleName;
 use fs_core_starter::{ActPort, Names, StampSource};
-use fs_kernel_types::{BasicValue as _, PersonArt, PersonRef, Reference};
+use fs_core_value::ModuleName;
+use fs_core_value::{PartyKind, PersonRef, Reference};
 
 pub fn reference(text: &str) -> Reference {
     Reference::parse(text).expect("a valid reference")
@@ -25,8 +25,8 @@ pub fn reference(text: &str) -> Reference {
 pub fn person() -> PersonRef {
     PersonRef {
         id: reference("urn:uuid:0190a000-0000-7000-8000-000000000001"),
-        art: PersonArt::Person,
-        abzug: None,
+        kind: PartyKind::Person,
+        frozen_copy: None,
     }
 }
 

@@ -3,13 +3,13 @@
 //! Pattern: Null Object - every port answers "not available" in the way its contract allows, so the real parts (reading the input, finding
 //! the package, starting the modules) run and everything behind a missing part is refused with a code, never faked.
 
+use fs_core_command::{CodeWord, Command, CommandAnswer, Refusal, RefusalCode};
 use fs_core_compositor_contract::{
     ActorRef, Closed, Engine, EngineCode, EngineReadiness, EngineRefusal, EngineStatus, EventBatch,
     EventCursor, FrontendRef, LookRef, OpenWindow, Picture, Size, Target, WindowRef, refuse,
 };
 use fs_core_connector::Signed;
-use fs_core_contract::command::{Command, CommandAnswer, DoorCode, Refusal, RefusalCode};
-use fs_core_module::shared::ModuleName;
+use fs_core_value::ModuleName;
 
 use crate::ports::{ActPort, Names, StampSource};
 
@@ -49,7 +49,7 @@ pub struct NoWorkflowHost;
 impl ActPort for NoWorkflowHost {
     fn act(&self, _: &Command, _: &Signed) -> CommandAnswer {
         CommandAnswer::Refused(Refusal {
-            code: RefusalCode::Door(DoorCode::parse("not-wired").expect("a kebab door code")),
+            code: RefusalCode::Door(CodeWord::parse("not-wired").expect("a kebab door code")),
             detail: None,
         })
     }

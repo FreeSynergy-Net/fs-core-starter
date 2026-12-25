@@ -8,8 +8,8 @@ use std::path::Path;
 use std::sync::Mutex;
 use std::time::Duration;
 
+use fs_core_command::{CommandAnswer, Mode, Refusal};
 use fs_core_compositor_contract::Engine;
-use fs_core_contract::command::{CommandAnswer, Mode, Refusal};
 use fs_core_format_command_line::answer_lines;
 use fs_core_module::run::ModuleHost;
 
@@ -53,9 +53,9 @@ pub struct Parts<'a> {
     pub timing: Timing,
 }
 
-/// The starter. It can run several requests at once: the module host and the list of opened programs sit behind a lock.
+/// The starter. It can run several requests at once: the list of opened programs sits behind a lock.
 pub struct Starter<'a> {
-    pub(crate) modules: Mutex<ModuleHost>,
+    pub(crate) modules: ModuleHost,
     pub(crate) engine: &'a dyn Engine,
     pub(crate) acts: &'a dyn ActPort,
     pub(crate) stamps: &'a dyn StampSource,
@@ -79,7 +79,7 @@ impl<'a> Starter<'a> {
     #[must_use]
     pub fn new(parts: Parts<'a>) -> Self {
         Self {
-            modules: Mutex::new(parts.modules),
+            modules: parts.modules,
             engine: parts.engine,
             acts: parts.acts,
             stamps: parts.stamps,

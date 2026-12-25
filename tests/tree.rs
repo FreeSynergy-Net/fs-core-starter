@@ -98,9 +98,7 @@ fn t2_the_kit_is_a_test_tool_only() {
     );
 }
 
-/// T-3: the manifest names no `fs-kernel-*` and no `fs-lib-*` crate as a normal dependency; the one `fs-kernel-types` of the
-/// dev-dependencies is for the test values the display contract demands (an actor and a reference); the transitive one through the
-/// connector crates is reported, not hidden (the lock shows it).
+/// T-3: neither the manifest (also the dev-dependencies) nor the lock names an `fs-kernel-*`, `fs-lib-*` or `fs-core-types` crate.
 #[test]
 fn t3_no_kernel_or_lib_crate_is_a_normal_dependency() {
     let manifest = read("Cargo.toml");
@@ -110,11 +108,19 @@ fn t3_no_kernel_or_lib_crate_is_a_normal_dependency() {
             .iter()
             .all(|name| !named(name))
     );
-    let dev: Vec<String> = table(&manifest, "[dev-dependencies]")
-        .into_iter()
-        .filter(named)
-        .collect();
-    assert_eq!(dev, ["fs-kernel-types"]);
+    assert!(
+        table(&manifest, "[dev-dependencies]")
+            .iter()
+            .all(|name| !named(name))
+    );
+    let lock = lock_graph(&read("Cargo.lock"));
+    for old in ["fs-core-types"] {
+        assert!(!lock.contains_key(old), "{old} is in the graph");
+    }
+    assert!(
+        lock.keys().all(|name| !named(name)),
+        "an old kernel or lib crate is in the graph"
+    );
 }
 
 /// T-4: the code of the starter names no kernel or lib crate.

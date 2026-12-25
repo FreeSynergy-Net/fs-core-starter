@@ -6,13 +6,12 @@
 use std::ffi::OsStr;
 use std::time::Duration;
 
+use fs_core_command::{FrontendName, Mode, Target};
 use fs_core_compositor_contract::{
     ActorRef, EngineCode, EngineEvent, EngineRefusal, EventCursor, OpenWindow, WindowRef,
 };
-use fs_core_contract::command::{FrontendName, Mode, Target};
 use fs_core_format_program_file::{Frontend, ProgramFile};
 use fs_core_module::run::EnsureError;
-use fs_core_module::shared::ModuleName;
 
 use crate::exit::{Exit, Outcome};
 use crate::input::Request;
@@ -96,13 +95,7 @@ impl Starter<'_> {
     }
 
     fn package(&self, program: &str) -> Result<ProgramFile, Outcome> {
-        let root = self
-            .modules
-            .lock()
-            .expect("the module host is never poisoned")
-            .installed()
-            .root()
-            .to_owned();
+        let root = self.modules.installed().root().to_owned();
         read_program_file(&root, program).map_err(|fault| match fault {
             PackageFault::NotInstalled => Outcome::with_line(
                 Exit::NotInstalled,
@@ -114,16 +107,12 @@ impl Starter<'_> {
     }
 
     fn modules_of(&self, file: &ProgramFile) -> Result<(), Outcome> {
-        let host = self
-            .modules
-            .lock()
-            .expect("the module host is never poisoned");
+        let host = &self.modules;
         for need in file.modules() {
             let failed = |word: &str| {
                 Outcome::with_line(Exit::ModuleFailed, format!("{word}: {}", need.name))
             };
-            let name =
-                ModuleName::parse(&need.name.to_string()).map_err(|_| failed("module-name"))?;
+            let name = need.name.clone();
             host.ensure_running(&name, &AsMint(self.stamps))
                 .map_err(|error: EnsureError| failed(error.word()))?;
         }

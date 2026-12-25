@@ -9,12 +9,10 @@ mod support;
 
 use std::ffi::OsStr;
 
-use fs_core_contract::command::{
-    CommandAnswer, DoorCode, Refusal, RefusalCode, WindowState, encode,
-};
+use fs_core_command::{CodeWord, CommandAnswer, Refusal, RefusalCode, encode};
 use fs_core_starter::{Exit, Request};
 use support::ports::Recording;
-use support::{Start, arguments, world};
+use support::{Start, arguments, record, world};
 
 fn request(words: &[&str]) -> Request {
     Request::parse(OsStr::new("fs-core-starter"), &arguments(words)).unwrap()
@@ -23,14 +21,11 @@ fn request(words: &[&str]) -> Request {
 /// A-1: an act is sent to the workflow host as the canonical bytes of the command, and the answer is written as lines.
 #[test]
 fn a1_an_act_is_sent_as_canonical_bytes_and_answered_in_lines() {
-    let rig = world(
-        Start::Listens,
-        CommandAnswer::WindowState(WindowState::Closed),
-    );
+    let rig = world(Start::Listens, CommandAnswer::Record(record()));
     let request = request(&["fs:tasks.new-task?title=x"]);
     let outcome = rig.starter().run(&request);
     assert_eq!(outcome.exit, Exit::Ok);
-    assert_eq!(outcome.lines, vec!["window: closed".to_owned()]);
+    assert_eq!(outcome.lines, vec![format!("record: {}", record())]);
     let seen = rig.acts.seen.lock().unwrap();
     assert_eq!(*seen, vec![encode(request.command()).unwrap()]);
 }
@@ -38,10 +33,7 @@ fn a1_an_act_is_sent_as_canonical_bytes_and_answered_in_lines() {
 /// A-2: an act touches no compositor and starts no module.
 #[test]
 fn a2_an_act_touches_no_compositor_and_starts_no_module() {
-    let rig = world(
-        Start::Listens,
-        CommandAnswer::WindowState(WindowState::Closed),
-    );
+    let rig = world(Start::Listens, CommandAnswer::Record(record()));
     rig.tasks();
     let _ = rig.starter().run(&request(&["fs:tasks.new-task?title=x"]));
     assert_eq!(Recording::count(&rig.engine.opens), 0);
@@ -53,10 +45,7 @@ fn a2_an_act_touches_no_compositor_and_starts_no_module() {
 /// A-3: an act without a stamp from the door is refused by the door's code and never reaches the workflow host.
 #[test]
 fn a3_an_act_without_a_stamp_is_forbidden() {
-    let mut rig = world(
-        Start::Listens,
-        CommandAnswer::WindowState(WindowState::Closed),
-    );
+    let mut rig = world(Start::Listens, CommandAnswer::Record(record()));
     rig.door.act_stamp = false;
     let outcome = rig.starter().run(&request(&["fs:tasks.new-task"]));
     assert_eq!(outcome.exit, Exit::Forbidden);
@@ -68,7 +57,7 @@ fn a3_an_act_without_a_stamp_is_forbidden() {
 #[test]
 fn a4_a_refusal_of_the_workflow_host_is_written_with_its_code() {
     let refused = CommandAnswer::Refused(Refusal {
-        code: RefusalCode::Door(DoorCode::parse("door-denied").unwrap()),
+        code: RefusalCode::Door(CodeWord::parse("door-denied").unwrap()),
         detail: Some("first line\nsecond line".to_owned()),
     });
     let rig = world(Start::Listens, refused);
@@ -78,7 +67,7 @@ fn a4_a_refusal_of_the_workflow_host_is_written_with_its_code() {
         outcome.lines,
         vec![
             "refused: door-denied".to_owned(),
-            "detail: first line second line".to_owned()
+            "detail: first line\\nsecond line".to_owned()
         ]
     );
 }

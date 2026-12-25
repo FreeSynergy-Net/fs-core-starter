@@ -9,7 +9,7 @@ mod support;
 
 use std::ffi::OsStr;
 
-use fs_core_contract::command::encode;
+use fs_core_command::encode;
 use fs_core_format_program_file::parse;
 use fs_core_starter::Request;
 use support::{arguments, program_text};

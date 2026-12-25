@@ -16,9 +16,9 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
+use fs_core_command::CommandAnswer;
 use fs_core_compositor_contract::Engine;
 use fs_core_compositor_kit::FakeEngine;
-use fs_core_contract::command::CommandAnswer;
 use fs_core_module::installed::Installed;
 use fs_core_module::run::{Levels, Limits, ModuleHost};
 use fs_core_starter::{Parts, Starter, Timing};
@@ -37,6 +37,13 @@ pub struct World {
     pub door: FakeDoor,
     pub names: FakeNames,
     pub start: Start,
+}
+
+pub fn record() -> fs_core_value::ObjectId {
+    fs_core_value::ObjectId::from_bytes([
+        0x01, 0x93, 0xf5, 0xc2, 0, 0, 0x70, 0, 0x80, 0, 0, 0, 0, 0, 0, 1,
+    ])
+    .unwrap()
 }
 
 pub fn private(path: &PathBuf) {
@@ -133,6 +140,7 @@ impl World {
                 step_longest: Duration::from_millis(20),
                 call: Duration::from_secs(2),
                 end_grace: Duration::from_millis(50),
+                ..Limits::default()
             },
             Levels::default(),
         );

@@ -10,13 +10,13 @@ mod support;
 use std::ffi::OsStr;
 use std::os::unix::fs::PermissionsExt as _;
 
-use fs_core_contract::command::{CommandAnswer, DoorCode, Refusal, RefusalCode, WindowState};
+use fs_core_command::{CodeWord, CommandAnswer, Refusal, RefusalCode};
 use fs_core_format_command_line::answer_lines;
 use fs_core_starter::{Exit, Request};
-use support::{Start, arguments, program_text, world};
+use support::{Start, arguments, program_text, record, world};
 
 fn idle() -> CommandAnswer {
-    CommandAnswer::WindowState(WindowState::Closed)
+    CommandAnswer::Record(record())
 }
 
 fn request(words: &[&str]) -> Request {
@@ -62,7 +62,7 @@ fn d2_three_refusals_give_three_exit_codes() {
         (exit_unknown, lines),
         (Exit::WordUnknown, vec!["refused: word-unknown".to_owned()])
     );
-    let door = DoorCode::parse("door-denied").unwrap();
+    let door = CodeWord::parse("door-denied").unwrap();
     let forbidden = world(Start::Listens, answering(RefusalCode::Door(door)));
     let (exit_forbidden, lines) = run(&forbidden, &["fs:tasks.delete"]);
     assert_eq!(

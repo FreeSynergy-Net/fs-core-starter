@@ -3,11 +3,11 @@
 //! Pattern: Port - three small traits, each with the real part behind it chosen in one place (the composition root). The starter holds
 //! no door, no workflow host and no naming scheme of the compositor.
 
+use fs_core_command::{Command, CommandAnswer};
 use fs_core_compositor_contract::{ActorRef, FrontendRef, Target};
 use fs_core_connector::Signed;
-use fs_core_contract::command::{Command, CommandAnswer};
 use fs_core_module::run::Mint;
-use fs_core_module::shared::ModuleName;
+use fs_core_value::ModuleName;
 
 /// Where the stamps and the actor come from. The real one is the door client of `fs-core-door` (the starter never mints: it carries what
 /// the door gave); a test gives a fake.

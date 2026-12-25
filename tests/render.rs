@@ -9,17 +9,16 @@ mod support;
 
 use std::ffi::OsStr;
 
+use fs_core_command::CommandAnswer;
 use fs_core_compositor_contract::WindowExit;
 use fs_core_compositor_contract::{ActorRef, Engine as _, FrontendRef};
-use fs_core_contract::command::CommandAnswer;
-use fs_core_contract::command::WindowState;
 use fs_core_starter::Names as _;
 use fs_core_starter::{Exit, Outcome, Request};
 use support::ports::{FakeNames, Recording, person};
-use support::{Start, World, arguments, world};
+use support::{Start, World, arguments, record, world};
 
 fn idle() -> CommandAnswer {
-    CommandAnswer::WindowState(WindowState::Closed)
+    CommandAnswer::Record(record())
 }
 
 /// Runs the start `called` + `words` in a thread, closes the window the fake compositor shows, and gives the outcome and the window.

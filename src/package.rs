@@ -10,7 +10,7 @@ use std::os::fd::OwnedFd;
 use std::os::unix::fs::MetadataExt as _;
 use std::path::Path;
 
-use fs_core_contract::command::{FormatName, Refusal, RefusalCode};
+use fs_core_command::{FormatName, Refusal, RefusalCode};
 use fs_core_format_program_file::{FORMAT_NAME, MAX_TEXT, ProgramFile, parse};
 use rustix::fs::{Mode, OFlags, openat};
 use rustix::io::Errno;
