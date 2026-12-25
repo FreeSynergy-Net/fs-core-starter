@@ -43,7 +43,7 @@ fn w2_the_list_is_opened_with_the_clock_reading() {
     let installed =
         fs_core_starter::open_installed(&rig.install, &support::FixedClock(4321)).unwrap();
     let times: Vec<Option<u64>> = installed.log().map(|entry| entry.at_ms).collect();
-    assert!(!times.is_empty());
+    assert_eq!(times.len(), 1);
     assert!(times.iter().all(|at| *at == Some(4321)), "{times:?}");
 }
 
