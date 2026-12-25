@@ -114,9 +114,10 @@ fn t3_no_kernel_or_lib_crate_is_a_normal_dependency() {
             .all(|name| !named(name))
     );
     let lock = lock_graph(&read("Cargo.lock"));
-    for old in ["fs-core-types"] {
-        assert!(!lock.contains_key(old), "{old} is in the graph");
-    }
+    assert!(
+        !lock.contains_key("fs-core-types"),
+        "fs-core-types is in the graph"
+    );
     assert!(
         lock.keys().all(|name| !named(name)),
         "an old kernel or lib crate is in the graph"
