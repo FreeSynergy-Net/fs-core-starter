@@ -1,0 +1,161 @@
+//! Case 3: one window per program. A second start of the same program connects to the instance socket, hands over its words and ends; a
+//! start of ANOTHER program in the same compositor is opened as a target of it, never as a second compositor.
+//!
+//! Pattern: Conformance rows - one test per rule; real Unix sockets in a private temporary runtime folder, the compositor is a fake.
+
+#![cfg(unix)]
+
+mod support;
+
+use std::ffi::OsStr;
+use std::os::unix::net::UnixListener;
+use std::time::{Duration, Instant};
+
+use fs_core_compositor_contract::Engine as _;
+use fs_core_contract::command::{CommandAnswer, WindowState};
+use fs_core_starter::instance::{Claim, SOCKET_SUFFIX, claim};
+use fs_core_starter::{Exit, Outcome, Request};
+use support::ports::Recording;
+use support::{Start, arguments, private, program_text, world};
+
+fn request(word: &str) -> Request {
+    Request::parse(OsStr::new("fs-core-starter"), &arguments(&[word])).unwrap()
+}
+
+fn idle() -> CommandAnswer {
+    CommandAnswer::WindowState(WindowState::Closed)
+}
+
+const WAIT: Duration = Duration::from_secs(2);
+
+fn is_a_start(words: &[String]) -> bool {
+    words
+        .first()
+        .is_some_and(|word| word.starts_with("fs:program/"))
+}
+
+/// C-1: a second start of the same program ends at once, opens no second window, starts no module again, and the first window is raised.
+#[test]
+fn c1_a_second_start_of_the_same_program_hands_over_and_ends() {
+    let rig = world(Start::Listens, idle());
+    rig.tasks();
+    let starter = rig.starter();
+    std::thread::scope(|scope| {
+        let first = scope.spawn(|| starter.run(&request("tasks")));
+        rig.windows(1);
+        let second = starter.run(&request("tasks"));
+        assert_eq!(second, Outcome::done());
+        assert_eq!(rig.engine.status().windows.len(), 1);
+        assert_eq!(Recording::count(&rig.engine.opens), 1);
+        assert_eq!(rig.starts(), 1);
+        let began = Instant::now();
+        while Recording::count(&rig.engine.raises) == 0 {
+            assert!(began.elapsed() < WAIT, "the window was not raised");
+            std::thread::sleep(Duration::from_millis(2));
+        }
+        rig.close_all(1);
+        assert_eq!(first.join().unwrap().exit, Exit::Ok);
+    });
+}
+
+/// C-2: a start of ANOTHER program, while the compositor holds a window, is opened with `open_target` of the SAME compositor.
+#[test]
+fn c2_another_program_is_a_target_of_the_same_compositor() {
+    let rig = world(Start::Listens, idle());
+    rig.tasks();
+    rig.program("notes", &program_text("notes", &[], &[("page", true)]));
+    let starter = rig.starter();
+    std::thread::scope(|scope| {
+        let first = scope.spawn(|| starter.run(&request("tasks")));
+        rig.windows(1);
+        let second = scope.spawn(|| starter.run(&request("notes")));
+        let windows = rig.windows(2);
+        assert_eq!(Recording::count(&rig.engine.opens), 1);
+        assert_eq!(Recording::count(&rig.engine.targets), 1);
+        assert_eq!(
+            windows
+                .iter()
+                .filter(|w| w.state.target.program.is_some())
+                .count(),
+            1
+        );
+        rig.close_all(2);
+        assert_eq!(first.join().unwrap().exit, Exit::Ok);
+        assert_eq!(second.join().unwrap().exit, Exit::Ok);
+    });
+}
+
+/// C-3: the socket of the first window is gone when the window has ended.
+#[test]
+fn c3_the_socket_is_removed_when_the_window_ends() {
+    let rig = world(Start::Listens, idle());
+    rig.program("notes", &program_text("notes", &[], &[("page", true)]));
+    let starter = rig.starter();
+    let socket = rig.runtime.join(format!("notes{SOCKET_SUFFIX}"));
+    std::thread::scope(|scope| {
+        let first = scope.spawn(|| starter.run(&request("notes")));
+        rig.windows(1);
+        assert!(socket.exists());
+        rig.close_all(1);
+        first.join().unwrap();
+    });
+    assert!(!socket.exists());
+}
+
+/// C-4: a socket file nobody listens on (a start that died) is replaced; the start is the first instance.
+#[test]
+fn c4_a_left_over_socket_is_replaced() {
+    let rig = world(Start::Listens, idle());
+    rig.program("notes", &program_text("notes", &[], &[("page", true)]));
+    drop(UnixListener::bind(rig.runtime.join(format!("notes{SOCKET_SUFFIX}"))).unwrap());
+    let starter = rig.starter();
+    std::thread::scope(|scope| {
+        let first = scope.spawn(|| starter.run(&request("notes")));
+        rig.close_all(1);
+        assert_eq!(first.join().unwrap().exit, Exit::Ok);
+    });
+}
+
+/// C-5: words the running window does not read as a start are refused (`accepted = false`), and nothing is queued.
+#[test]
+fn c5_words_that_are_no_start_are_not_taken() {
+    let rig = world(Start::Listens, idle());
+    let Claim::First(serving) = claim(&rig.runtime, "notes", &[], is_a_start, WAIT) else {
+        panic!("the first claim serves");
+    };
+    let words = arguments(&["fs:tasks.delete-all"]);
+    assert!(matches!(
+        claim(&rig.runtime, "notes", &words, is_a_start, WAIT),
+        Claim::HandedOver(false)
+    ));
+    assert!(serving.starts.try_recv().is_err());
+    let words = arguments(&["fs:program/notes"]);
+    assert!(matches!(
+        claim(&rig.runtime, "notes", &words, is_a_start, WAIT),
+        Claim::HandedOver(true)
+    ));
+    assert_eq!(serving.starts.recv_timeout(WAIT).unwrap(), words);
+}
+
+/// C-6: a runtime folder that is not private gives no single-instance place, and the program still starts.
+#[test]
+fn c6_a_runtime_folder_that_is_not_private_gives_no_place() {
+    let rig = world(Start::Listens, idle());
+    std::fs::set_permissions(
+        &rig.runtime,
+        std::os::unix::fs::PermissionsExt::from_mode(0o755),
+    )
+    .unwrap();
+    assert!(matches!(
+        claim(&rig.runtime, "notes", &[], is_a_start, WAIT),
+        Claim::Unavailable("runtime-dir-not-private")
+    ));
+    rig.program("notes", &program_text("notes", &[], &[("page", true)]));
+    let starter = rig.starter();
+    std::thread::scope(|scope| {
+        let running = scope.spawn(|| starter.run(&request("notes")));
+        rig.close_all(1);
+        assert_eq!(running.join().unwrap().exit, Exit::Ok);
+    });
+    let _ = private;
+}

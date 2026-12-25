@@ -1,0 +1,184 @@
+//! The rig of the rows: an install folder with program packages and fake module services, a private runtime folder, the fake compositor
+//! and the fakes of the ports, all in a temporary folder under the target folder of the build (never `/tmp`).
+//!
+//! Pattern: Test Fixture.
+
+#![cfg(unix)]
+#![allow(dead_code)]
+
+pub mod fakes;
+pub mod ports;
+
+use std::fmt::Write as _;
+use std::os::unix::fs::PermissionsExt as _;
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::sync::atomic::Ordering;
+use std::time::{Duration, Instant};
+
+use fs_core_compositor_contract::Engine;
+use fs_core_compositor_kit::FakeEngine;
+use fs_core_contract::command::CommandAnswer;
+use fs_core_module::installed::Installed;
+use fs_core_module::run::{Levels, Limits, ModuleHost};
+use fs_core_starter::{Parts, Starter, Timing};
+
+pub use fakes::Start;
+use fakes::{FakeStarter, Seen};
+use ports::{FakeActs, FakeDoor, FakeNames, Recording};
+
+pub struct World {
+    pub dir: tempfile::TempDir,
+    pub install: PathBuf,
+    pub runtime: PathBuf,
+    pub seen: Arc<Seen>,
+    pub engine: Recording,
+    pub acts: FakeActs,
+    pub door: FakeDoor,
+    pub names: FakeNames,
+    pub start: Start,
+}
+
+pub fn private(path: &PathBuf) {
+    std::fs::create_dir(path).unwrap();
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o700)).unwrap();
+}
+
+/// A world whose act answers `answer` and whose module services start as `start` says.
+pub fn world(start: Start, answer: CommandAnswer) -> World {
+    let dir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap();
+    let install = dir.path().join("install");
+    std::fs::create_dir(&install).unwrap();
+    let runtime = dir.path().join("run");
+    private(&runtime);
+    World {
+        install,
+        runtime,
+        seen: Arc::new(Seen::default()),
+        engine: Recording::new(&FakeEngine::new()),
+        acts: FakeActs {
+            seen: std::sync::Mutex::new(Vec::new()),
+            answer,
+        },
+        door: FakeDoor { act_stamp: true },
+        names: FakeNames,
+        start,
+        dir,
+    }
+}
+
+/// The text of a program file: modules, and frontends with their `start` flag.
+pub fn program_text(name: &str, modules: &[&str], frontends: &[(&str, bool)]) -> String {
+    let mut text = format!(
+        "format = \"fs-program/1\"\n[program]\nname = \"{name}\"\nversion = \"0.1.0\"\ntitle = \"{name}-title\"\nicon = \"task-list\"\n"
+    );
+    for module in modules {
+        let _ = write!(
+            text,
+            "[[module]]\nname = \"{module}\"\nrequires = \">=0.1.0, <0.2.0\"\n"
+        );
+    }
+    for (frontend, start) in frontends {
+        let _ = write!(
+            text,
+            "[[frontend]]\nname = \"{frontend}\"\ndescription = \"forms/{frontend}.toml\"\nstart = {start}\n"
+        );
+    }
+    text
+}
+
+impl World {
+    /// A module folder: `module.toml` and an executable `service`.
+    pub fn module(&self, name: &str) {
+        let home = self.install.join(name);
+        std::fs::create_dir(&home).unwrap();
+        std::fs::write(
+            home.join("module.toml"),
+            format!("name = \"{name}\"\nversion = \"0.1.0\"\n"),
+        )
+        .unwrap();
+        std::fs::write(home.join("service"), "#!/bin/sh\n").unwrap();
+        std::fs::set_permissions(home.join("service"), std::fs::Permissions::from_mode(0o755))
+            .unwrap();
+    }
+
+    /// A program package: a folder with `program.toml`.
+    pub fn program(&self, name: &str, text: &str) {
+        let home = self.install.join(name);
+        std::fs::create_dir(&home).unwrap();
+        std::fs::write(home.join("program.toml"), text).unwrap();
+    }
+
+    /// The usual program `tasks`: needs the module `task`, two frontends, the second one starts.
+    pub fn tasks(&self) {
+        self.module("task");
+        self.program(
+            "tasks",
+            &program_text("tasks", &["task"], &[("list", false), ("board", true)]),
+        );
+    }
+
+    /// A starter over the install folder as it is now.
+    pub fn starter(&self) -> Starter<'_> {
+        let host = ModuleHost::new(
+            Installed::open(&self.install, 0).unwrap(),
+            Box::new(FakeStarter {
+                how: self.start,
+                seen: Arc::clone(&self.seen),
+            }),
+            &self.runtime,
+            Limits {
+                cold_wait: Duration::from_secs(5),
+                step_first: Duration::from_millis(5),
+                step_longest: Duration::from_millis(20),
+                call: Duration::from_secs(2),
+                end_grace: Duration::from_millis(50),
+            },
+            Levels::default(),
+        );
+        Starter::new(Parts {
+            modules: host,
+            engine: &self.engine,
+            acts: &self.acts,
+            stamps: &self.door,
+            names: &self.names,
+            runtime: &self.runtime,
+            timing: Timing {
+                poll: Duration::from_millis(5),
+                instance: Duration::from_secs(2),
+            },
+        })
+    }
+
+    /// Waits until `count` windows are open, then returns them.
+    pub fn windows(&self, count: usize) -> Vec<fs_core_compositor_contract::WindowStatus> {
+        let began = Instant::now();
+        loop {
+            let status = self.engine.status();
+            if status.windows.len() >= count {
+                return status.windows;
+            }
+            assert!(began.elapsed() < Duration::from_secs(5), "no window opened");
+            std::thread::sleep(Duration::from_millis(2));
+        }
+    }
+
+    /// Waits for `count` windows and closes them all.
+    pub fn close_all(&self, count: usize) {
+        for window in self.windows(count) {
+            self.engine.close(window.window).unwrap();
+        }
+    }
+
+    pub fn window_count(&self) -> usize {
+        self.engine.status().windows.len()
+    }
+
+    pub fn starts(&self) -> u32 {
+        self.seen.starts.load(Ordering::SeqCst)
+    }
+}
+
+pub fn arguments(words: &[&str]) -> Vec<String> {
+    words.iter().map(|word| (*word).to_owned()).collect()
+}

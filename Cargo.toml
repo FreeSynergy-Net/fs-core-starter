@@ -1,0 +1,41 @@
+[package]
+name = "fs-core-starter"
+description = "The starter: takes one input, hands it to its format, asks the module host to start what is needed, hands Render to the compositor or Act to the workflow host"
+version = "0.1.0"
+authors = ["FreeSynergy <support@freesynergy.net>"]
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.95"
+repository = "https://github.com/FreeSynergy-Net/fs-core-starter"
+readme = "README.md"
+publish = ["freesynergy"]
+
+[dependencies]
+# The one command, its answer, the canonical bytes and the instance socket schema.
+fs-core-contract = { version = "0.1.0", registry = "freesynergy" }
+# The framing of the instance socket and the carried stamp (`Signed`).
+fs-core-connector = { version = "0.1.0", registry = "freesynergy" }
+# The OS facts: the private runtime folder, the trusted path of a package folder.
+fs-core-os = { version = "0.1.0", registry = "freesynergy" }
+# The module host: it starts what a program needs.
+fs-core-module = { version = "0.1.0", registry = "freesynergy" }
+# The entry contract of the display: the six words. Never the drawing parts.
+fs-core-compositor-contract = { version = "0.1.0", registry = "freesynergy" }
+# The formats: the starter knows no notation itself.
+fs-core-format-command-line = { version = "0.1.0", registry = "freesynergy" }
+fs-core-format-program-file = { version = "0.1.0", registry = "freesynergy" }
+# The instance message of the contract.
+capnp = "0.27"
+# Open once without following a link, ask the open handle.
+rustix = { version = "1", default-features = false, features = ["fs", "std", "process"] }
+
+[dev-dependencies]
+# The fake compositor of the display kit.
+fs-core-compositor-kit = { version = "0.1.0", registry = "freesynergy" }
+# The contract of the display names its people and references with these value types; a test cannot make an actor without them.
+fs-kernel-types = { version = "0.2.6", registry = "freesynergy" }
+tempfile = "3"
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"

@@ -1,0 +1,114 @@
+//! The one input: arguments and the name the starter was called by become one command.
+//!
+//! Pattern: Adapter - the starter reads no notation itself. A program's bare name (`tasks`, or `fs-tasks` as argv0) is turned into the
+//! text `fs:program/<name>` and handed to the command-line format together with the other arguments; the format reads and checks it.
+//! Only the option `--dev-install <folder>` is the starter's own: it names the install folder of the first wave.
+
+use std::ffi::OsStr;
+use std::path::{Path, PathBuf};
+
+use fs_core_contract::command::{Command, FormatName, Refusal, RefusalCode, Target};
+use fs_core_format_command_line::{FORMAT_NAME, parse};
+
+/// The option that names the install folder.
+pub const DEV_INSTALL: &str = "--dev-install";
+
+/// The name of the starter's own program file: called by it, there is no program name in argv0.
+const OWN_NAME: &str = "fs-core-starter";
+
+/// One start: the command, and the install folder when one was named.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Request {
+    command: Command,
+    install: Option<PathBuf>,
+}
+
+fn syntax(detail: &str) -> Refusal {
+    Refusal {
+        code: RefusalCode::FormatSyntax(
+            FormatName::parse(FORMAT_NAME).expect("the format name is a kebab word"),
+        ),
+        detail: Some(detail.to_owned()),
+    }
+}
+
+/// A bare program name: lower-case letters, digits and hyphens only, so it can never carry a path, a query or an escape.
+fn is_bare_name(word: &str) -> bool {
+    word.bytes().next().is_some_and(|first| first != b'-')
+        && word
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+}
+
+/// The program a call name stands for: `fs-<name>`, never the starter's own name.
+fn program_of(called: &OsStr) -> Option<&str> {
+    let file = Path::new(called).file_name()?.to_str()?;
+    let name = file.strip_prefix("fs-")?;
+    (file != OWN_NAME && is_bare_name(name)).then_some(name)
+}
+
+/// Takes `--dev-install <folder>` out of the arguments.
+fn split_install(arguments: &[String]) -> Result<(Vec<String>, Option<PathBuf>), Refusal> {
+    let mut rest = Vec::new();
+    let mut install = None;
+    let mut iterator = arguments.iter();
+    while let Some(argument) = iterator.next() {
+        if argument != DEV_INSTALL {
+            rest.push(argument.clone());
+            continue;
+        }
+        let folder = iterator
+            .next()
+            .ok_or_else(|| syntax("the install folder is missing"))?;
+        if install.replace(PathBuf::from(folder)).is_some() {
+            return Err(syntax("the install folder is named twice"));
+        }
+    }
+    Ok((rest, install))
+}
+
+impl Request {
+    /// The request of a start called as `called` with `arguments` (everything after the program name).
+    ///
+    /// # Errors
+    /// The refusal of the command-line format (`command-line-syntax`), also for a bad `--dev-install`.
+    pub fn parse(called: &OsStr, arguments: &[String]) -> Result<Self, Refusal> {
+        let (mut words, install) = split_install(arguments)?;
+        let mut named = false;
+        for word in &mut words {
+            if is_bare_name(word) {
+                *word = format!("fs:program/{word}");
+                named = true;
+            }
+        }
+        if !named
+            && !words.iter().any(|word| !word.starts_with("--"))
+            && let Some(program) = program_of(called)
+        {
+            words.push(format!("fs:program/{program}"));
+        }
+        let command = parse(&words).map_err(|error| error.refusal())?;
+        Ok(Self { command, install })
+    }
+
+    /// The one command.
+    #[must_use]
+    pub const fn command(&self) -> &Command {
+        &self.command
+    }
+
+    /// The install folder named with `--dev-install`, if any.
+    #[must_use]
+    pub fn install(&self) -> Option<&Path> {
+        self.install.as_deref()
+    }
+
+    /// The program the command opens, if it is a program command.
+    #[must_use]
+    pub fn program(&self) -> Option<String> {
+        match self.command.target() {
+            Target::Program { name, .. } => Some(name.to_string()),
+            _ => None,
+        }
+    }
+}
