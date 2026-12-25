@@ -36,6 +36,9 @@ rustix = { version = "1", default-features = false, features = ["fs", "std", "pr
 [dev-dependencies]
 # The fake compositor of the display kit.
 fs-core-compositor-kit = { version = "0.1.0", registry = "freesynergy" }
+# The other notations, for the rows that compare the same command in four notations.
+fs-core-format-markdown = { version = "0.1.0", registry = "freesynergy" }
+fs-core-format-html = { version = "0.1.0", registry = "freesynergy" }
 tempfile = "3"
 
 [lints.rust]

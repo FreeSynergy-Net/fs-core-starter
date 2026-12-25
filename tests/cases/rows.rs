@@ -14,6 +14,7 @@ use crate::install::Install;
 use crate::support::tree::FORBIDDEN;
 use crate::support::tree::normal_closure;
 use crate::support::{Start, arguments, record, world};
+use crate::{names, notations};
 
 /// The size line of the starter, in lines of `src`.
 const SIZE_LINE: usize = 2000;
@@ -144,7 +145,7 @@ fn case2_act_real(_: &Install) -> Verdict {
 }
 
 fn case2_act_markdown(_: &Install) -> Verdict {
-    not_wired("markdown format crate: not in the starter and not in the build aid")
+    notations::act_markdown()
 }
 
 fn case3_second_window(_: &Install) -> Verdict {
@@ -164,7 +165,7 @@ fn check4_stamp(_: &Install) -> Verdict {
 }
 
 fn check4_no_names(_: &Install) -> Verdict {
-    not_wired("the scan over the new repos for a program or module name")
+    names::no_names()
 }
 
 fn lines_of(folder: &Path) -> usize {
@@ -237,9 +238,9 @@ fn case5_same_bytes(install: &Install) -> Verdict {
 }
 
 fn case5_markdown(_: &Install) -> Verdict {
-    not_wired("markdown format crate: not in the starter and not in the build aid")
+    notations::markdown()
 }
 
 fn case5_html(_: &Install) -> Verdict {
-    not_wired("html format crate: not in the starter and not in the build aid")
+    notations::html()
 }

@@ -13,6 +13,10 @@
 
 #[path = "cases/install.rs"]
 mod install;
+#[path = "cases/names.rs"]
+mod names;
+#[path = "cases/notations.rs"]
+mod notations;
 #[path = "cases/rows.rs"]
 mod rows;
 mod support;

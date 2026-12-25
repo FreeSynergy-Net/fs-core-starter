@@ -91,6 +91,15 @@ impl Request {
         Ok(Self { command, install })
     }
 
+    /// A request for a command another format already read (a link of a text, an element of a page), with no install folder.
+    #[must_use]
+    pub const fn from_command(command: Command) -> Self {
+        Self {
+            command,
+            install: None,
+        }
+    }
+
     /// The one command.
     #[must_use]
     pub const fn command(&self) -> &Command {
