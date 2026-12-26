@@ -9,49 +9,148 @@
 
 use crate::runner::cfg_scan;
 use crate::runner::install::{Install, scratch};
-use crate::runner::rows::{Row, Verdict, not_wired, red};
+use crate::runner::rows::{Row, Verdict, green, not_wired, red};
+use fs_core_os::{ElevatedCommand, OsNode as _, PlanId, Refusal, WebNode, WindowsNode, this_node};
+use std::os::fd::AsFd as _;
+use std::path::Path;
+
+/// The install helper the privilege part asks for (the packaged path of the fedora build).
+const INSTALL_HELPER: &str = "/usr/bin/fs-install-helper";
+
+/// The code of a refusal, or `answered`: the rows name the code, never a sentence.
+fn code<T>(answer: Result<T, Refusal>) -> &'static str {
+    answer.err().map_or("answered", Refusal::code)
+}
+
+fn expect_code<T>(what: &str, answer: Result<T, Refusal>, wanted: &str) -> Verdict {
+    let got = code(answer);
+    if got == wanted {
+        green(&format!("{what} answers `{wanted}`"))
+    } else {
+        red(format!("{what} answered `{got}`, not `{wanted}`"))
+    }
+}
+
+fn peer_fedora(_: &Install) -> Verdict {
+    let Ok((one, _two)) = std::os::unix::net::UnixStream::pair() else {
+        return red("no local socket pair".to_owned());
+    };
+    match this_node().peer().peer_of(one.as_fd()) {
+        Ok(facts) if i64::from(facts.pid) == i64::from(std::process::id()) => {
+            green("the linux node reads uid, pid and start of the caller over a real local link")
+        }
+        Ok(_) => red("the peer facts name another process than the caller of the pair".to_owned()),
+        Err(refusal) => red(format!(
+            "the linux node refused the peer of a local link: `{}`",
+            refusal.code()
+        )),
+    }
+}
+
+fn peer_windows(_: &Install) -> Verdict {
+    let Ok((one, _two)) = std::os::unix::net::UnixStream::pair() else {
+        return red("no local socket pair".to_owned());
+    };
+    expect_code(
+        "`peer` on windows",
+        WindowsNode.peer().peer_of(one.as_fd()),
+        "not-answered",
+    )
+}
+
+fn peer_web(_: &Install) -> Verdict {
+    let Ok((one, _two)) = std::os::unix::net::UnixStream::pair() else {
+        return red("no local socket pair".to_owned());
+    };
+    expect_code(
+        "`peer` on web",
+        WebNode.peer().peer_of(one.as_fd()),
+        "no-local-peer",
+    )
+}
+
+fn privilege_fedora(_: &Install) -> Verdict {
+    let node = this_node();
+    let helper = match node.trusted_program().trust_tool(Path::new(INSTALL_HELPER)) {
+        Ok(helper) => helper,
+        Err(refusal) => {
+            return red(format!(
+                "the install helper is not on the trusted list of this build: `{}` (the pkexec line needs it)",
+                refusal.code()
+            ));
+        }
+    };
+    match node
+        .privilege()
+        .argv_for(&ElevatedCommand::new(&helper, PlanId::from_bytes([7; 16])))
+    {
+        Ok(line)
+            if line
+                .first()
+                .is_some_and(|first| first.to_string_lossy().ends_with("pkexec")) =>
+        {
+            green("the linux privilege part builds the pkexec line, never run")
+        }
+        Ok(_) => red("the linux privilege line does not start with pkexec".to_owned()),
+        Err(refusal) => red(format!(
+            "the linux privilege part refused the install helper: `{}`",
+            refusal.code()
+        )),
+    }
+}
+
+fn privilege_web(_: &Install) -> Verdict {
+    let helper = this_node()
+        .trusted_program()
+        .trust_tool(Path::new(INSTALL_HELPER));
+    let Ok(helper) = helper else {
+        return red(
+            "a helper to ask for could not be made on this build (needed to ask the web node)"
+                .to_owned(),
+        );
+    };
+    expect_code(
+        "`privilege` on web",
+        WebNode
+            .privilege()
+            .argv_for(&ElevatedCommand::new(&helper, PlanId::from_bytes([7; 16]))),
+        "no-elevation",
+    )
+}
+
+fn clock_boot_web(_: &Install) -> Verdict {
+    expect_code(
+        "the boot clock on web",
+        WebNode.boot_clock().boot_ticks(),
+        "no-suspend-count",
+    )
+}
 
 /// The rows of the group.
 pub const ROWS: [Row; 9] = [
     Row {
         id: "platform-peer-fedora",
-        check: |_| {
-            not_wired(
-                "`peer` asked on a fedora host over a real local link returns uid, gid and pid of the caller, read once (node linux, child fedora)",
-            )
-        },
+        check: peer_fedora,
     },
     Row {
         id: "platform-peer-windows",
-        check: |_| {
-            not_wired(
-                "`peer` on windows returns the token user of the pipe client, or Away with a reason, never the linux answer (node windows)",
-            )
-        },
+        check: peer_windows,
     },
     Row {
         id: "platform-peer-web",
-        check: |_| not_wired("`peer` on web is Away with reason `no-local-peer` (node web)"),
+        check: peer_web,
     },
     Row {
         id: "platform-privilege-fedora",
-        check: |_| {
-            not_wired(
-                "`privilege` for one command on fedora shows the auth_admin check and builds `pkexec <program> <args>`, no cache, never run in the case (node linux/fedora)",
-            )
-        },
+        check: privilege_fedora,
     },
     Row {
         id: "platform-privilege-web",
-        check: |_| not_wired("`privilege` on web is Away with reason `no-elevation` (node web)"),
+        check: privilege_web,
     },
     Row {
         id: "platform-clock-boot-web",
-        check: |_| {
-            not_wired(
-                "`boot_clock` on web is Away with reason `no-suspend-count`, never reduced and never a wall-clock value (node web)",
-            )
-        },
+        check: clock_boot_web,
     },
     Row {
         id: "platform-apple-compile",
