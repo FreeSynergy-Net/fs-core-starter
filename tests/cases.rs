@@ -33,6 +33,8 @@ mod groups_record;
 mod groups_surfaces;
 #[path = "cases/install.rs"]
 mod install;
+#[path = "cases/listing.rs"]
+mod listing;
 #[path = "cases/names.rs"]
 mod names;
 #[path = "cases/notations.rs"]
@@ -44,12 +46,14 @@ mod support;
 use rows::{ROWS, Row, Verdict};
 
 /// What the harness of a normal test binary asks for, so the rows list and run under nextest: `--list` prints `<id>: test` for every
-/// row, a name (with or without `--exact`) selects the rows to run, and `--ignored` selects nothing (no row is ignored).
+/// selected row, `--list --ignored` only for the red rows (nextest then skips them and never reports them as passed), a name (with or
+/// without `--exact`) selects rows, and `--skip <name>` removes rows.
 struct Request {
     list: bool,
     ignored: bool,
     exact: bool,
     names: Vec<String>,
+    skips: Vec<String>,
 }
 
 fn request() -> Request {
@@ -58,9 +62,16 @@ fn request() -> Request {
         ignored: false,
         exact: false,
         names: Vec::new(),
+        skips: Vec::new(),
     };
     let mut skip_value = false;
+    let mut skip_name = false;
     for argument in std::env::args().skip(1) {
+        if skip_name {
+            skip_name = false;
+            request.skips.push(argument);
+            continue;
+        }
         if skip_value {
             skip_value = false;
             continue;
@@ -69,7 +80,8 @@ fn request() -> Request {
             "--list" => request.list = true,
             "--ignored" => request.ignored = true,
             "--exact" => request.exact = true,
-            "--format" | "--test-threads" | "--color" | "--logfile" | "--skip" => skip_value = true,
+            "--skip" => skip_name = true,
+            "--format" | "--test-threads" | "--color" | "--logfile" => skip_value = true,
             other if other.starts_with('-') => {}
             other => request.names.push(other.to_owned()),
         }
@@ -77,21 +89,30 @@ fn request() -> Request {
     request
 }
 
+fn matches_name(request: &Request, name: &str, id: &str) -> bool {
+    if request.exact {
+        name == id
+    } else {
+        id.contains(name)
+    }
+}
+
 fn selected(request: &Request, id: &str) -> bool {
-    request.names.is_empty()
-        || request.names.iter().any(|name| {
-            if request.exact {
-                name == id
-            } else {
-                id.contains(name.as_str())
-            }
-        })
+    (request.names.is_empty()
+        || request
+            .names
+            .iter()
+            .any(|name| matches_name(request, name, id)))
+        && !request
+            .skips
+            .iter()
+            .any(|name| matches_name(request, name, id))
 }
 
 fn main() {
     let request = request();
     let install = install::Install::find();
-    let groups: [&[Row]; 10] = [
+    let groups: [&[Row]; 11] = [
         &ROWS,
         &groups_install::ROWS,
         &groups_clock::ROWS,
@@ -102,35 +123,42 @@ fn main() {
         &groups_surfaces::ROWS,
         &groups_files::ROWS,
         &groups_decisions::ROWS,
+        &listing::ROWS,
     ];
+    let verdicts: Vec<(&str, Verdict)> = groups
+        .into_iter()
+        .flatten()
+        .filter(|row| selected(&request, row.id))
+        .map(|row| (row.id, (row.check)(&install)))
+        .collect();
     if request.list {
-        if !request.ignored {
-            for row in groups.into_iter().flatten() {
-                println!("{}: test", row.id);
-            }
+        let pairs: Vec<(&str, &Verdict)> = verdicts
+            .iter()
+            .map(|(id, verdict)| (*id, verdict))
+            .collect();
+        for id in listing::listed(&pairs, request.ignored) {
+            println!("{id}: test");
         }
-        return;
-    }
-    if request.ignored {
         return;
     }
     let mut red = 0;
-    let mut total = 0;
-    for row in groups.into_iter().flatten() {
-        if !selected(&request, row.id) {
-            continue;
-        }
-        total += 1;
-        match (row.check)(&install) {
-            Verdict::Green(reason) => println!("green {} {reason}", row.id),
+    for (id, verdict) in &verdicts {
+        match verdict {
+            Verdict::Green(reason) if !request.ignored => println!("green {id} {reason}"),
+            Verdict::Green(_) => {}
             Verdict::Red(reason) => {
                 red += 1;
-                println!("red {} {reason}", row.id);
+                println!("red {id} {reason}");
             }
         }
     }
-    println!("{} green, {red} red", total - red);
-    if red > 0 && std::env::var("FS_CASES_STRICT").is_ok_and(|value| value == "1") {
+    println!("{red} red of {} selected", verdicts.len());
+    // A red row fails the run when asked: strict, or the ignored set a harness runs on purpose.
+    if red > 0 && (strict() || request.ignored) {
         std::process::exit(1);
     }
+}
+
+fn strict() -> bool {
+    std::env::var("FS_CASES_STRICT").is_ok_and(|value| value == "1")
 }
