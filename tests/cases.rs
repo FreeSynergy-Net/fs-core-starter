@@ -15,6 +15,8 @@
 mod cfg_scan;
 #[path = "cases/groups_clock.rs"]
 mod groups_clock;
+#[path = "cases/groups_decisions.rs"]
+mod groups_decisions;
 #[path = "cases/groups_files.rs"]
 mod groups_files;
 #[path = "cases/groups_install.rs"]
@@ -43,7 +45,7 @@ use rows::{ROWS, Row, Verdict};
 
 fn main() {
     let install = install::Install::find();
-    let groups: [&[Row]; 9] = [
+    let groups: [&[Row]; 10] = [
         &ROWS,
         &groups_install::ROWS,
         &groups_clock::ROWS,
@@ -53,6 +55,7 @@ fn main() {
         &groups_platform_shape::ROWS,
         &groups_surfaces::ROWS,
         &groups_files::ROWS,
+        &groups_decisions::ROWS,
     ];
     let mut red = 0;
     let mut total = 0;
