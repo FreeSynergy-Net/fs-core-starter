@@ -13,9 +13,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use fs_core_connector::frame::{read_frame, write_frame};
-use fs_core_connector::{PeerLookup, RealPeers};
-use fs_core_contract::PeerFacts;
-use fs_core_os::PeerError;
+use fs_core_os::{OsNode, this_node};
 use fs_core_starter::instance::{
     Check, Claim, MAX_WORD_BYTES, MAX_WORDS, SOCKET_SUFFIX, answered, claim, queue, request,
     serve_one,
@@ -24,23 +22,10 @@ use support::{Start, arguments, name, world};
 
 const WAIT: Duration = Duration::from_secs(2);
 
-/// A peer lookup that measures the peer for real and says it is another user.
-struct OtherUser;
-
-impl PeerLookup for OtherUser {
-    fn facts(&self, socket: &UnixStream) -> Result<PeerFacts, PeerError> {
-        fs_core_os::peer_facts(socket)
-    }
-
-    fn same_user(&self, _: &PeerFacts) -> bool {
-        false
-    }
-}
-
 /// What one connection came to: whether the reply said `accepted` (`None` when nothing was answered) and how many hand-overs were queued.
 fn exchange(
     frame: &[u8],
-    peers: &dyn PeerLookup,
+    node: &dyn OsNode,
     check: &(dyn Fn(&[String]) -> bool + Send + Sync),
 ) -> (Option<bool>, usize) {
     let (mut client, server) = UnixStream::pair().unwrap();
@@ -52,7 +37,7 @@ fn exchange(
             read_frame(&mut client).ok().map(|bytes| answered(&bytes))
         }
     });
-    serve_one(server, check, &sender, peers, WAIT);
+    serve_one(server, check, &sender, node, WAIT);
     (asking.join().unwrap(), queued.try_iter().count())
 }
 
@@ -69,7 +54,7 @@ fn words(count: usize, bytes: usize) -> Vec<String> {
 fn i1_bytes_that_are_no_message_are_refused() {
     let asked = |_: &[String]| panic!("the check was asked");
     for garbage in [&[1_u8, 2, 3, 4, 5][..], &[0xff; 64], &[]] {
-        assert_eq!(exchange(garbage, &RealPeers, &asked), (Some(false), 0));
+        assert_eq!(exchange(garbage, this_node(), &asked), (Some(false), 0));
     }
 }
 
@@ -78,11 +63,11 @@ fn i1_bytes_that_are_no_message_are_refused() {
 fn i2_more_than_the_most_words_are_refused() {
     let most = usize::try_from(MAX_WORDS).unwrap();
     assert_eq!(
-        exchange(&request(&words(most, 1)), &RealPeers, &takes_all),
+        exchange(&request(&words(most, 1)), this_node(), &takes_all),
         (Some(true), 1)
     );
     assert_eq!(
-        exchange(&request(&words(most + 1, 1)), &RealPeers, &takes_all),
+        exchange(&request(&words(most + 1, 1)), this_node(), &takes_all),
         (Some(false), 0)
     );
 }
@@ -91,25 +76,26 @@ fn i2_more_than_the_most_words_are_refused() {
 #[test]
 fn i3_a_word_over_the_bound_is_refused() {
     assert_eq!(
-        exchange(&request(&words(1, MAX_WORD_BYTES)), &RealPeers, &takes_all),
+        exchange(&request(&words(1, MAX_WORD_BYTES)), this_node(), &takes_all),
         (Some(true), 1)
     );
     assert_eq!(
         exchange(
             &request(&words(1, MAX_WORD_BYTES + 1)),
-            &RealPeers,
+            this_node(),
             &takes_all
         ),
         (Some(false), 0)
     );
 }
 
-/// I-4: a peer a lookup says is another user gets no answer and nothing is queued (the real lookup takes the same words).
+/// I-4: the real node takes the words of a peer of this user. The row of a peer of ANOTHER user (no answer, nothing queued) needs
+/// the scripted node of `fs-core-os` (the rustc cfg `fs_core_os_fake`, set by a test run only); it is the card in CHECKLIST.md, and
+/// the connector's `accept` has that row itself.
 #[test]
-fn i4_a_peer_of_another_user_is_refused() {
+fn i4_a_peer_of_this_user_is_taken() {
     let frame = request(&arguments(&["fs:program/notes"]));
-    assert_eq!(exchange(&frame, &OtherUser, &takes_all), (None, 0));
-    assert_eq!(exchange(&frame, &RealPeers, &takes_all), (Some(true), 1));
+    assert_eq!(exchange(&frame, this_node(), &takes_all), (Some(true), 1));
 }
 
 /// I-5: words that name ANOTHER program than the window's are refused by the check the starter gives, nothing is queued.

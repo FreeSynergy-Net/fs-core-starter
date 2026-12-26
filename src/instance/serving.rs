@@ -4,7 +4,6 @@
 //! through the handle of the private folder, never through its path text).
 
 use std::io;
-use std::os::fd::OwnedFd;
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -12,8 +11,9 @@ use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
 use std::thread::JoinHandle;
 use std::time::Duration;
 
+use fs_core_connector::accept;
 use fs_core_connector::frame::{read_frame, write_frame};
-use fs_core_connector::{PeerLookup, RealPeers, accept};
+use fs_core_os::{OsNode, PrivateFolder};
 
 use super::claim::{Check, forget, through};
 use super::wire::{reply, words_of};
@@ -25,7 +25,7 @@ const QUEUE: usize = 16;
 pub struct Serving {
     /// The words of the later starts of the same program, oldest first.
     pub starts: Receiver<Vec<String>>,
-    dir: OwnedFd,
+    dir: PrivateFolder,
     name: String,
     stop: Arc<AtomicBool>,
     thread: Option<JoinHandle<()>>,
@@ -43,16 +43,16 @@ impl Drop for Serving {
     }
 }
 
-/// Serves ONE connection: a peer of another user (as `peers` says) or one that cannot be measured gets nothing; otherwise the words are
+/// Serves ONE connection: a peer of another user (as `node` says) or one that cannot be measured gets nothing; otherwise the words are
 /// read within their bounds, and `accepted` is true only when `check` takes them and they are queued in `starts`.
 pub fn serve_one(
     mut stream: UnixStream,
     check: &(dyn Fn(&[String]) -> bool + Send + Sync),
     starts: &SyncSender<Vec<String>>,
-    peers: &dyn PeerLookup,
+    node: &dyn OsNode,
     wait: Duration,
 ) {
-    if accept(&stream, peers).is_err() {
+    if accept(&stream, node).is_err() {
         return;
     }
     let _ = stream.set_read_timeout(Some(wait));
@@ -72,7 +72,7 @@ pub fn queue() -> (SyncSender<Vec<String>>, Receiver<Vec<String>>) {
 }
 
 pub(super) fn listen(
-    dir: OwnedFd,
+    dir: PrivateFolder,
     name: String,
     check: Check,
     wait: Duration,
@@ -87,7 +87,7 @@ pub(super) fn listen(
                 return;
             }
             if let Ok(stream) = stream {
-                serve_one(stream, &*check, &sender, &RealPeers, wait);
+                serve_one(stream, &*check, &sender, fs_core_os::this_node(), wait);
             }
         }
     });
