@@ -71,11 +71,14 @@ fn peer_web(_: &Install) -> Verdict {
 
 fn privilege_fedora(_: &Install) -> Verdict {
     let node = this_node();
+    if node.privilege().can_ask().is_err() {
+        return red("the linux node says it cannot ask for elevation".to_owned());
+    }
     let helper = match node.trusted_program().trust_tool(Path::new(INSTALL_HELPER)) {
         Ok(helper) => helper,
         Err(refusal) => {
             return red(format!(
-                "the install helper is not on the trusted list of this build: `{}` (the pkexec line needs it)",
+                "the privilege part exists (`can_ask` is Ok) but the pkexec line needs the install helper, which this build does not list or this machine does not have: `{}`",
                 refusal.code()
             ));
         }
@@ -100,22 +103,23 @@ fn privilege_fedora(_: &Install) -> Verdict {
 }
 
 fn privilege_web(_: &Install) -> Verdict {
-    let helper = this_node()
-        .trusted_program()
-        .trust_tool(Path::new(INSTALL_HELPER));
-    let Ok(helper) = helper else {
-        return red(
-            "a helper to ask for could not be made on this build (needed to ask the web node)"
-                .to_owned(),
-        );
-    };
     expect_code(
         "`privilege` on web",
-        WebNode
-            .privilege()
-            .argv_for(&ElevatedCommand::new(&helper, PlanId::from_bytes([7; 16]))),
+        WebNode.privilege().can_ask(),
         "no-elevation",
     )
+}
+
+fn privilege_part_fedora(_: &Install) -> Verdict {
+    match this_node().privilege().can_ask() {
+        Ok(()) => green(
+            "the linux node has a privilege part that can ask (no command built, nothing run)",
+        ),
+        Err(refusal) => red(format!(
+            "the linux node cannot ask for elevation: `{}`",
+            refusal.code()
+        )),
+    }
 }
 
 fn clock_boot_web(_: &Install) -> Verdict {
@@ -127,7 +131,7 @@ fn clock_boot_web(_: &Install) -> Verdict {
 }
 
 /// The rows of the group.
-pub const ROWS: [Row; 9] = [
+pub const ROWS: [Row; 10] = [
     Row {
         id: "platform-peer-fedora",
         check: peer_fedora,
@@ -143,6 +147,10 @@ pub const ROWS: [Row; 9] = [
     Row {
         id: "platform-privilege-fedora",
         check: privilege_fedora,
+    },
+    Row {
+        id: "platform-privilege-part-fedora",
+        check: privilege_part_fedora,
     },
     Row {
         id: "platform-privilege-web",
