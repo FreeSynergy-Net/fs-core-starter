@@ -7,7 +7,7 @@
 use crate::rows::{Row, not_wired};
 
 /// The rows of the group.
-pub const ROWS: [Row; 13] = [
+pub const ROWS: [Row; 15] = [
     Row {
         id: "platform-sealed-peer",
         check: |_| {
@@ -68,7 +68,7 @@ pub const ROWS: [Row; 13] = [
         id: "platform-random-not-a-parameter",
         check: |_| {
             not_wired(
-                "the public API of fs-core-connector and fs-core-door-* has no parameter, field or generic of a random type and no byte-source constructor; an outside crate cannot supply a source (all nodes)",
+                "random is a concrete function or type inside fs-core-os chosen by target, never an `Arc<dyn>` or a public trait; the connection id and the stamp nonce come from it; an outside crate cannot supply a source (compile-fail row, all nodes)",
             )
         },
     },
@@ -109,6 +109,22 @@ pub const ROWS: [Row; 13] = [
         check: |_| {
             not_wired(
                 "`peer` names its pid source per node (linux SO_PEERCRED and procfs, apple LOCAL_PEERPID, FreeBSD cr_pid from 13, windows pipe client pid); no pid is Away for a door seat (all nodes)",
+            )
+        },
+    },
+    Row {
+        id: "platform-sealed-privilege-and-boot-clock",
+        check: |_| {
+            not_wired(
+                "an outside crate implementing `privilege` or `boot_clock` does not compile; no public constructor of the door, the connector accept or a host takes a sealed part (architecture row scanning the public API); fakes only behind the dev-only kit feature (all nodes)",
+            )
+        },
+    },
+    Row {
+        id: "platform-unknown-distro-installs-nothing",
+        check: |_| {
+            not_wired(
+                "with an unknown or unreadable os-release no package is installed, `package_system` is Away (node linux)",
             )
         },
     },
