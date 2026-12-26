@@ -10,8 +10,8 @@ mod support;
 use std::ffi::OsStr;
 
 use fs_core_command::encode;
-use fs_core_format_program_file::parse;
 use fs_core_starter::Request;
+use fs_format_fsp::parse_program as parse;
 use support::{arguments, program_text};
 
 fn bytes(called: &str, words: &[&str]) -> Vec<u8> {

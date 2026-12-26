@@ -91,7 +91,7 @@ pub fn world(start: Start, answer: CommandAnswer) -> World {
 /// The text of a program file: modules, and frontends with their `start` flag.
 pub fn program_text(name: &str, modules: &[&str], frontends: &[(&str, bool)]) -> String {
     let mut text = format!(
-        "format = \"fs-program/1\"\n[program]\nname = \"{name}\"\nversion = \"0.1.0\"\ntitle = \"{name}-title\"\nicon = \"task-list\"\n"
+        "format = \"fsp/1\"\nrole = \"program\"\n[program]\nname = \"{name}\"\nversion = \"0.1.0\"\ntitle = \"{name}-title\"\nicon = \"task-list\"\n"
     );
     for module in modules {
         let _ = write!(

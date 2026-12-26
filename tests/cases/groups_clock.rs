@@ -6,8 +6,8 @@
 use std::ffi::OsStr;
 
 use fs_core_command::encode;
-use fs_core_format_program_file::parse;
 use fs_core_starter::Request;
+use fs_format_fsp::parse_program as parse;
 
 use crate::runner::install::{Install, scratch};
 use crate::runner::rows::{Row, Verdict, green, not_wired, red};

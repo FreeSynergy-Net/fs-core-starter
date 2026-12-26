@@ -122,14 +122,17 @@ fn d4_a_module_that_cannot_start() {
     );
 }
 
-/// D-5: a program file the format refuses is `program-file-syntax`; the exit is `Usage`.
+/// D-5: a program file the format refuses is `fsp-syntax`; the exit is `Usage`.
 #[test]
 fn d5_a_program_file_with_bad_syntax() {
     let rig = world(Start::Listens, idle());
-    rig.program("tasks", "format = \"fs-program/1\"\nunknown = 1\n");
+    rig.program(
+        "tasks",
+        "format = \"fsp/1\"\nrole = \"program\"\nunknown = 1\n",
+    );
     let (exit, lines) = run(&rig, &["tasks"]);
     assert_eq!(exit, Exit::Usage);
-    assert_eq!(lines[0], "refused: program-file-syntax");
+    assert_eq!(lines[0], "refused: fsp-syntax");
 }
 
 /// D-7: only a program can be rendered in a window here; any other render target is refused.

@@ -12,9 +12,9 @@ publish = ["freesynergy"]
 
 [dependencies]
 # The one command, its answer and the canonical bytes.
-fs-core-command = { version = "0.1.0", registry = "freesynergy" }
+fs-core-command = { version = "0.3.0", registry = "freesynergy" }
 # The checked names (module, program) and the other pure values.
-fs-core-value = { version = "0.1.0", registry = "freesynergy" }
+fs-core-value = { version = "0.3.0", registry = "freesynergy" }
 # The instance socket schema.
 fs-core-contract = { version = "0.1.0", registry = "freesynergy" }
 # The framing of the instance socket and the carried stamp (`Signed`).
@@ -27,7 +27,7 @@ fs-core-module = { version = "0.1.0", registry = "freesynergy" }
 fs-core-compositor-contract = { version = "0.1.0", registry = "freesynergy" }
 # The formats: the starter knows no notation itself.
 fs-core-format-command-line = { version = "0.1.0", registry = "freesynergy" }
-fs-core-format-program-file = { version = "0.1.0", registry = "freesynergy" }
+fs-format-fsp = { version = "0.1.0", registry = "freesynergy" }
 # The instance message of the contract.
 capnp = "0.27"
 # Open once without following a link, ask the open handle.
