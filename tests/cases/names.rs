@@ -10,7 +10,7 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::rows::Verdict;
+use crate::runner::rows::Verdict;
 
 const PROGRAMS: [&str; 6] = [
     "tasks",

@@ -10,8 +10,8 @@ use fs_core_format_html::elements;
 use fs_core_format_markdown::commands;
 use fs_core_starter::{Exit, Request};
 
-use crate::rows::Verdict;
-use crate::support::{Start, arguments, record, world};
+use crate::runner::rows::Verdict;
+use crate::runner::support::{Start, arguments, record, world};
 
 /// The four target kinds a notation can express, each as its text and the mode a link or image of it has.
 const KINDS: [(&str, &str, Mode); 4] = [

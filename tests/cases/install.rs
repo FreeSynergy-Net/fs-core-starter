@@ -8,7 +8,7 @@
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::{Path, PathBuf};
 
-use crate::support::program_text;
+use crate::runner::support::program_text;
 
 /// The folder the rows read, and the temporary folder that keeps a built one alive.
 pub struct Install {

@@ -3,8 +3,8 @@
 //!
 //! Pattern: Table of rows - one function per row, listed in `ROWS`.
 
-use crate::install::Install;
-use crate::rows::{Row, not_wired};
+use crate::runner::install::Install;
+use crate::runner::rows::{Row, not_wired};
 
 /// The rows of the group.
 pub const ROWS: [Row; 10] = [

@@ -7,9 +7,10 @@
 use std::fs;
 use std::path::Path;
 
-mod support;
+#[path = "support/tree.rs"]
+mod support_tree;
 
-use support::tree::{FORBIDDEN, lock_graph, normal_closure, read, table};
+use support_tree::{FORBIDDEN, lock_graph, normal_closure, read, table};
 
 /// T-1: no drawing crate and no engine is in the tree of the starter.
 #[test]

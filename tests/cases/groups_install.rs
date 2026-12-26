@@ -8,9 +8,9 @@ use std::ffi::OsStr;
 use fs_core_command::{CommandAnswer, Target, encode};
 use fs_core_starter::{Exit, Request};
 
-use crate::install::Install;
-use crate::rows::{Row, Verdict, green, not_wired, red};
-use crate::support::{Start, arguments, record, world};
+use crate::runner::install::Install;
+use crate::runner::rows::{Row, Verdict, green, not_wired, red};
+use crate::runner::support::{Start, arguments, record, world};
 
 const LINE: &str = "fs:package.install?offer=clock";
 

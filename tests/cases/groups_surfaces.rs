@@ -5,15 +5,15 @@
 //!
 //! Pattern: Table of rows - one function per row, listed in `ROWS`.
 
-use crate::install::Install;
-use crate::notations;
-use crate::rows::{Row, not_wired};
+use crate::runner::install::Install;
+use crate::runner::notations;
+use crate::runner::rows::{Row, not_wired};
 
 /// The rows of the group.
 pub const ROWS: [Row; 26] = [
     Row {
         id: "surfaces-command-line-program-file",
-        check: crate::rows::case5_same_bytes,
+        check: crate::runner::rows::case5_same_bytes,
     },
     Row {
         id: "surfaces-markdown-link",

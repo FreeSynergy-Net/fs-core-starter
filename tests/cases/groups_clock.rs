@@ -9,9 +9,9 @@ use fs_core_command::encode;
 use fs_core_format_program_file::parse;
 use fs_core_starter::Request;
 
-use crate::install::{Install, scratch};
-use crate::rows::{Row, Verdict, green, not_wired, red};
-use crate::support::{arguments, program_text};
+use crate::runner::install::{Install, scratch};
+use crate::runner::rows::{Row, Verdict, green, not_wired, red};
+use crate::runner::support::{arguments, program_text};
 
 /// The rows of the group.
 pub const ROWS: [Row; 6] = [

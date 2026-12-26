@@ -9,8 +9,8 @@ use std::path::Path;
 
 use fs_core_module::installed::Installed;
 
-use crate::install::{Install, module_with, scratch};
-use crate::rows::{Row, Verdict, green, not_wired, red};
+use crate::runner::install::{Install, module_with, scratch};
+use crate::runner::rows::{Row, Verdict, green, not_wired, red};
 
 /// Identifiers of the example programs and modules (never plain words that are also core concepts): none may appear in the starter's `src`.
 const EXAMPLES: [&str; 8] = [

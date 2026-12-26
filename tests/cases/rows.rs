@@ -10,11 +10,11 @@ use fs_core_command::{CommandAnswer, encode};
 use fs_core_format_program_file::parse;
 use fs_core_starter::{Exit, Request};
 
-use crate::install::Install;
-use crate::support::tree::FORBIDDEN;
-use crate::support::tree::normal_closure;
-use crate::support::{Start, arguments, record, world};
-use crate::{names, notations};
+use crate::runner::install::Install;
+use crate::runner::support::tree::FORBIDDEN;
+use crate::runner::support::tree::normal_closure;
+use crate::runner::support::{Start, arguments, record, world};
+use crate::runner::{names, notations};
 
 /// The size line of the starter, in lines of `src`.
 const SIZE_LINE: usize = 2000;

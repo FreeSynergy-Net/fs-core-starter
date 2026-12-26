@@ -7,9 +7,9 @@
 //!
 //! Pattern: Table of rows - one function per row, listed in `ROWS`.
 
-use crate::cfg_scan;
-use crate::install::{Install, scratch};
-use crate::rows::{Row, Verdict, not_wired, red};
+use crate::runner::cfg_scan;
+use crate::runner::install::{Install, scratch};
+use crate::runner::rows::{Row, Verdict, not_wired, red};
 
 /// The rows of the group.
 pub const ROWS: [Row; 9] = [

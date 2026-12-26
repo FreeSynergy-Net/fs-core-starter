@@ -3,8 +3,8 @@
 //!
 //! Pattern: Table of rows - the self-test row proves the rule on a green and a red row.
 
-use crate::install::Install;
-use crate::rows::{Row, Verdict, green, red};
+use crate::runner::install::Install;
+use crate::runner::rows::{Row, Verdict, green, red};
 
 /// The ids a `--list` prints: every selected row, or with `ignored` only the red ones.
 pub fn listed<'a>(verdicts: &[(&'a str, &Verdict)], ignored: bool) -> Vec<&'a str> {

@@ -6,8 +6,8 @@
 use fs_core_module::installed::Installed;
 use fs_core_value::{CheckedName as _, ModuleName};
 
-use crate::install::{Install, module_with, scratch};
-use crate::rows::{Row, Verdict, green, not_wired, red};
+use crate::runner::install::{Install, module_with, scratch};
+use crate::runner::rows::{Row, Verdict, green, not_wired, red};
 
 const FORMS: &str = "[[form]]\nname = \"entry-edit\"\nversion = \"0.1.0\"\n";
 
