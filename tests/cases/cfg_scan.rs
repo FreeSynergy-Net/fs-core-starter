@@ -2,7 +2,7 @@
 //! `target_os`, `target_family` or `target_vendor` anywhere inside it (so `cfg(any(unix, ..))`, `cfg(not(windows))` and `cfg!(unix)` are
 //! found too), no `std::os`, and no runtime branch on `std::env::consts::OS` or `FAMILY`, in the `src` and the `build.rs` of every
 //! `fs-core-*` crate except the OS crate and its node crates; no `build.rs` reading `CARGO_CFG_TARGET_*`; and in their `Cargo.toml` no
-//! `[target.'cfg(..)']` table naming a system and no dependency on a system crate (`libc`, `nix`, `rustix`, `windows`, `windows-sys`). The
+//! `[target.*]` table at all and no dependency on a system crate, also under another name (`package = "libc"`) (`libc`, `nix`, `rustix`, `windows`, `windows-sys`). The
 //! exempt names and the word lists are data. Known limits: a raw string or a `'"'` character literal inside a `cfg(..)` is not handled.
 //!
 //! Pattern: Architecture test - reads the source files, never builds anything.
@@ -21,10 +21,9 @@ const WORDS: [&str; 5] = [
     "target_vendor",
 ];
 /// Text patterns in source that are an OS branch by themselves.
-const SOURCE_PATTERNS: [&str; 6] = [
+const SOURCE_PATTERNS: [&str; 5] = [
     "std::os",
-    "consts::OS",
-    "consts::FAMILY",
+    "env::consts",
     "CARGO_CFG_TARGET_OS",
     "CARGO_CFG_TARGET_FAMILY",
     "CARGO_CFG_UNIX",
@@ -205,10 +204,10 @@ fn manifest_hits(text: &str, shown: &str) -> Vec<String> {
         if line.starts_with('#') {
             continue;
         }
-        if line.starts_with("[target.") && first_system_word(line).is_some() {
+        let at = number + 1;
+        if line.starts_with("[target.") {
             hits.push(format!(
-                "{shown}:{} a target table that names a system",
-                number + 1
+                "{shown}:{at} a target table (any target is an OS branch)"
             ));
         }
         let key = line
@@ -216,15 +215,19 @@ fn manifest_hits(text: &str, shown: &str) -> Vec<String> {
             .next()
             .unwrap_or("")
             .trim_matches('"');
+        let renamed = line
+            .split("package")
+            .nth(1)
+            .and_then(|rest| rest.split('"').nth(1));
         let is_table = line.starts_with('[')
             && SYSTEM_CRATES
                 .iter()
                 .any(|name| line.ends_with(&format!(".{name}]")));
-        if SYSTEM_CRATES.contains(&key) || is_table {
-            hits.push(format!(
-                "{shown}:{} a dependency on a system crate",
-                number + 1
-            ));
+        if SYSTEM_CRATES.contains(&key)
+            || is_table
+            || renamed.is_some_and(|name| SYSTEM_CRATES.contains(&name))
+        {
+            hits.push(format!("{shown}:{at} a dependency on a system crate"));
         }
     }
     hits

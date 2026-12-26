@@ -193,7 +193,7 @@ fn scan_catches_plants(_: &Install) -> Verdict {
         .count();
     if in_plant == plants.len() && missed.is_empty() && elsewhere == 0 {
         return Verdict::Green(format!(
-            "the scan finds all {in_plant} planted cfg spellings (any, cfg!, cfg_attr, not, target_family, std::os, a multi-line cfg), a runtime branch on consts::OS and consts::FAMILY, a target table and a system crate in a manifest and a build script reading CARGO_CFG_TARGET_OS, and nothing in a clean crate, any kind of comment, a feature named like a system, a string with slashes, the OS crate or a node crate"
+            "the scan finds all {in_plant} planted cfg spellings (any, cfg!, cfg_attr, not, target_family, std::os, a multi-line cfg), a runtime branch on consts::OS and consts::FAMILY, a target table (also a target triple), a system crate (also a renamed one) in a manifest, a `use` of env::consts and a build script reading CARGO_CFG_TARGET_OS, and nothing in a clean crate, any kind of comment, a feature named like a system, a string with slashes, the OS crate or a node crate"
         ));
     }
     red(format!(
