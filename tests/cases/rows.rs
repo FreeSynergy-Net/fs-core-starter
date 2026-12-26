@@ -153,7 +153,7 @@ fn case3_second_window(_: &Install) -> Verdict {
 }
 
 fn case3_reader(_: &Install) -> Verdict {
-    not_wired("the reader library for `![text](target)` and `<fs-object>` inside a text")
+    notations::reader()
 }
 
 fn case3_language(_: &Install) -> Verdict {

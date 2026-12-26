@@ -39,6 +39,8 @@ fs-core-compositor-kit = { version = "0.1.0", registry = "freesynergy" }
 # The other notations, for the rows that compare the same command in four notations.
 fs-core-format-markdown = { version = "0.1.0", registry = "freesynergy" }
 fs-core-format-html = { version = "0.1.0", registry = "freesynergy" }
+# The one reader library of the text notations (the row case3-reader).
+fs-core-format-reader = { version = "0.1.0", registry = "freesynergy" }
 tempfile = "3"
 
 [lints.rust]
