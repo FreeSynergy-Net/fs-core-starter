@@ -39,7 +39,7 @@ pub const ROWS: [Row; 7] = [
         id: "files-name-collision-linux",
         check: |_: &Install| {
             not_wired(
-                "tree on a linux disk (node limits): the same two names differ by exact comparison and both exist; copying them into a person's tree is checked against the stricter rule",
+                "tree on a linux disk: case sensitivity is a fact of the format of the tree's root for the operating system family, not of a cfg branch and not of the OS part; the same two names differ by exact comparison and both exist; copying them into a person's tree is checked against the stricter rule",
             )
         },
     },
