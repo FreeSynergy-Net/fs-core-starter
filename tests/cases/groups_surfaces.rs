@@ -10,7 +10,7 @@ use crate::notations;
 use crate::rows::{Row, not_wired};
 
 /// The rows of the group.
-pub const ROWS: [Row; 17] = [
+pub const ROWS: [Row; 26] = [
     Row {
         id: "surfaces-command-line-program-file",
         check: crate::rows::case5_same_bytes,
@@ -132,6 +132,78 @@ pub const ROWS: [Row; 17] = [
         check: |_: &Install| {
             not_wired(
                 "a 0.1 client talking to a 0.2 door gets the one equal refusal for an unknown version tag, never a parse panic (needs the connector side of C1)",
+            )
+        },
+    },
+    Row {
+        id: "surfaces-context-ref-typed",
+        check: |_: &Install| {
+            not_wired(
+                "a step argument written as a reference reaches the run as a `ContextRef`, never as text (needs the value crate and the step reader of C12)",
+            )
+        },
+    },
+    Row {
+        id: "surfaces-context-ref-not-sniffed",
+        check: |_: &Install| {
+            not_wired(
+                "a literal text `.input.x` in a step, a command line, a markdown link, an `<fs-object>`, a program file and an MCP call stays a literal everywhere (needs C12 and C10)",
+            )
+        },
+    },
+    Row {
+        id: "surfaces-context-ref-forward-refused",
+        check: |_: &Install| {
+            not_wired(
+                "a reference to a later step, to the step itself or to a step that does not dominate the reading step is refused when the plan is read with `forward-reference` (needs the plan check of C9)",
+            )
+        },
+    },
+    Row {
+        id: "surfaces-context-ref-unresolved-refused",
+        check: |_: &Install| {
+            not_wired(
+                "a reference to a missing input or answer field makes the run refuse with `unresolved-reference` naming step and field, never an empty text (needs the run of C9)",
+            )
+        },
+    },
+    Row {
+        id: "surfaces-context-ref-secret-refused",
+        check: |_: &Install| {
+            not_wired(
+                "an answer field that holds a Secret never resolves into plain Command text: `secret-in-reference` unless the target parameter takes a secret through the secret port (needs the run of C9)",
+            )
+        },
+    },
+    Row {
+        id: "surfaces-context-ref-name-rule-both-ways",
+        check: |_: &Install| {
+            not_wired(
+                "every step id the sheet accepts parses in `.step.<id>.x` and every `StepName` is a valid sheet step id (needs the value crate and C2's sheet)",
+            )
+        },
+    },
+    Row {
+        id: "surfaces-context-ref-subject-text",
+        check: |_: &Install| {
+            not_wired(
+                "`.subject` resolves to the object id text and `.subject.<field>` is refused, never read (needs the value crate and the run of C9)",
+            )
+        },
+    },
+    Row {
+        id: "surfaces-context-ref-only-in-value",
+        check: |_: &Install| {
+            not_wired(
+                "a step whose mode, target or word is written as a reference is refused when the plan is read (needs the step reader of C12 and the plan check of C9)",
+            )
+        },
+    },
+    Row {
+        id: "surfaces-context-ref-one-spelling",
+        check: |_: &Install| {
+            not_wired(
+                "`parse(text(r)) == r`, every accepted text is its own canonical form, and the bytes round trip with the golden vectors (needs the value crate 0.2.0)",
             )
         },
     },
