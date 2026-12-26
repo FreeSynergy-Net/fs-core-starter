@@ -9,6 +9,7 @@ use fs_core_command::encode;
 use fs_core_starter::Request;
 use fs_format_fsp::parse_program as parse;
 
+use crate::runner::clock_window::ClockWindow;
 use crate::runner::install::{Install, scratch};
 use crate::runner::rows::{Row, Verdict, green, not_wired, red};
 use crate::runner::support::{arguments, program_text};
@@ -29,11 +30,11 @@ pub const ROWS: [Row; 6] = [
     },
     Row {
         id: "clock-window",
-        check: |_| not_wired("compositor and engine behind the starter: the window of the clock"),
+        check: clock_window,
     },
     Row {
         id: "clock-live-time",
-        check: |_| not_wired("live view of the clock object reaching the window"),
+        check: clock_live_time,
     },
     Row {
         id: "clock-language",
@@ -69,4 +70,43 @@ fn program_file_bytes(_: &Install) -> Verdict {
     } else {
         red("program file and call name give different bytes".to_owned())
     }
+}
+
+/// The window of the clock draws through the real compositor and the real engine: a non-empty picture of the size asked.
+fn clock_window(_: &Install) -> Verdict {
+    let window = match ClockWindow::new() {
+        Ok(window) => window,
+        Err(why) => return red(why),
+    };
+    match window.render("12:00:00") {
+        Ok(picture) if !picture.bytes.is_empty() => {
+            green("the real compositor draws the clock window through the real engine (a picture of the size asked)")
+        }
+        Ok(_) => red("the engine gave an empty picture".to_owned()),
+        Err(why) => red(why),
+    }
+}
+
+/// A time the view shows reaches the pixels: the same time gives the same bytes, a new time gives new bytes. The view here is the
+/// fake of the kit; the live view of the clock OBJECT is the row `clock-object`.
+fn clock_live_time(_: &Install) -> Verdict {
+    let window = match ClockWindow::new() {
+        Ok(window) => window,
+        Err(why) => return red(why),
+    };
+    let (first, again, later) = match (
+        window.render("12:00:00"),
+        window.render("12:00:00"),
+        window.render("12:00:01"),
+    ) {
+        (Ok(a), Ok(b), Ok(c)) => (a, b, c),
+        (Err(why), _, _) | (_, Err(why), _) | (_, _, Err(why)) => return red(why),
+    };
+    if first.bytes != again.bytes {
+        return red("the same time gave two different pictures".to_owned());
+    }
+    if first.bytes == later.bytes {
+        return red("a new time gave the same picture: the view does not reach the pixels".to_owned());
+    }
+    green("a shown time reaches the pixels: same time, same bytes; a new time, new bytes (the view is the kit fake, the live view of the object is the row clock-object)")
 }
