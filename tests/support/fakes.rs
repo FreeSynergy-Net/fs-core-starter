@@ -65,10 +65,11 @@ pub fn listen(socket: &Path) {
     let listener = UnixListener::bind(socket).unwrap();
     std::thread::spawn(move || {
         for stream in listener.incoming() {
-            let Ok(mut stream) = stream else { return };
+            let Ok(stream) = stream else { return };
             std::thread::spawn(move || {
-                let accepted = accept(&stream, fs_core_os::this_node()).unwrap();
-                let _ = serve(&mut stream, &accepted, &Rule, &Hello, &Quiet);
+                let mut link = fs_core_os::local_link(stream);
+                let accepted = accept(&link).unwrap();
+                let _ = serve(&mut link, &accepted, &Rule, &Hello, &Quiet);
             });
         }
     });

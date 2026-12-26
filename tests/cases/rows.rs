@@ -7,8 +7,8 @@ use std::ffi::OsStr;
 use std::path::Path;
 
 use fs_core_command::{CommandAnswer, encode};
-use fs_core_format_program_file::parse;
 use fs_core_starter::{Exit, Request};
+use fs_format_fsp::parse_program as parse;
 
 use crate::runner::install::Install;
 use crate::runner::support::tree::FORBIDDEN;

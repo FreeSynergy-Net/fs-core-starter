@@ -11,9 +11,9 @@ use fs_core_command::{FrontendName, Mode, Target};
 use fs_core_compositor_contract::{
     ActorRef, EngineCode, EngineEvent, EngineRefusal, EventCursor, OpenWindow, WindowRef,
 };
-use fs_core_format_program_file::{Frontend, ProgramFile};
 use fs_core_module::run::EnsureError;
 use fs_core_value::ProgramName;
+use fs_format_fsp::{Frontend, ProgramFile};
 
 use crate::exit::{Exit, Outcome};
 use crate::input::Request;

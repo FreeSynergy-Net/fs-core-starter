@@ -13,7 +13,6 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use fs_core_connector::frame::{read_frame, write_frame};
-use fs_core_os::{OsNode, this_node};
 use fs_core_starter::instance::{
     Check, Claim, MAX_WORD_BYTES, MAX_WORDS, SOCKET_SUFFIX, answered, claim, queue, request,
     serve_one,
@@ -25,7 +24,6 @@ const WAIT: Duration = Duration::from_secs(2);
 /// What one connection came to: whether the reply said `accepted` (`None` when nothing was answered) and how many hand-overs were queued.
 fn exchange(
     frame: &[u8],
-    node: &dyn OsNode,
     check: &(dyn Fn(&[String]) -> bool + Send + Sync),
 ) -> (Option<bool>, usize) {
     let (mut client, server) = UnixStream::pair().unwrap();
@@ -37,7 +35,7 @@ fn exchange(
             read_frame(&mut client).ok().map(|bytes| answered(&bytes))
         }
     });
-    serve_one(server, check, &sender, node, WAIT);
+    serve_one(server, check, &sender, WAIT);
     (asking.join().unwrap(), queued.try_iter().count())
 }
 
@@ -54,7 +52,7 @@ fn words(count: usize, bytes: usize) -> Vec<String> {
 fn i1_bytes_that_are_no_message_are_refused() {
     let asked = |_: &[String]| panic!("the check was asked");
     for garbage in [&[1_u8, 2, 3, 4, 5][..], &[0xff; 64], &[]] {
-        assert_eq!(exchange(garbage, this_node(), &asked), (Some(false), 0));
+        assert_eq!(exchange(garbage, &asked), (Some(false), 0));
     }
 }
 
@@ -63,11 +61,11 @@ fn i1_bytes_that_are_no_message_are_refused() {
 fn i2_more_than_the_most_words_are_refused() {
     let most = usize::try_from(MAX_WORDS).unwrap();
     assert_eq!(
-        exchange(&request(&words(most, 1)), this_node(), &takes_all),
+        exchange(&request(&words(most, 1)), &takes_all),
         (Some(true), 1)
     );
     assert_eq!(
-        exchange(&request(&words(most + 1, 1)), this_node(), &takes_all),
+        exchange(&request(&words(most + 1, 1)), &takes_all),
         (Some(false), 0)
     );
 }
@@ -76,15 +74,11 @@ fn i2_more_than_the_most_words_are_refused() {
 #[test]
 fn i3_a_word_over_the_bound_is_refused() {
     assert_eq!(
-        exchange(&request(&words(1, MAX_WORD_BYTES)), this_node(), &takes_all),
+        exchange(&request(&words(1, MAX_WORD_BYTES)), &takes_all),
         (Some(true), 1)
     );
     assert_eq!(
-        exchange(
-            &request(&words(1, MAX_WORD_BYTES + 1)),
-            this_node(),
-            &takes_all
-        ),
+        exchange(&request(&words(1, MAX_WORD_BYTES + 1)), &takes_all),
         (Some(false), 0)
     );
 }
@@ -95,7 +89,7 @@ fn i3_a_word_over_the_bound_is_refused() {
 #[test]
 fn i4_a_peer_of_this_user_is_taken() {
     let frame = request(&arguments(&["fs:program/notes"]));
-    assert_eq!(exchange(&frame, this_node(), &takes_all), (Some(true), 1));
+    assert_eq!(exchange(&frame, &takes_all), (Some(true), 1));
 }
 
 /// I-5: words that name ANOTHER program than the window's are refused by the check the starter gives, nothing is queued.

@@ -13,7 +13,7 @@ use std::time::Duration;
 
 use fs_core_connector::accept;
 use fs_core_connector::frame::{read_frame, write_frame};
-use fs_core_os::{OsNode, PrivateFolder};
+use fs_core_os::PrivateFolder;
 
 use super::claim::{Check, forget, through};
 use super::wire::{reply, words_of};
@@ -43,20 +43,20 @@ impl Drop for Serving {
     }
 }
 
-/// Serves ONE connection: a peer of another user (as `node` says) or one that cannot be measured gets nothing; otherwise the words are
+/// Serves ONE connection: a peer of another user or one that cannot be measured gets nothing; otherwise the words are
 /// read within their bounds, and `accepted` is true only when `check` takes them and they are queued in `starts`.
 pub fn serve_one(
-    mut stream: UnixStream,
+    stream: UnixStream,
     check: &(dyn Fn(&[String]) -> bool + Send + Sync),
     starts: &SyncSender<Vec<String>>,
-    node: &dyn OsNode,
     wait: Duration,
 ) {
-    if accept(&stream, node).is_err() {
-        return;
-    }
     let _ = stream.set_read_timeout(Some(wait));
     let _ = stream.set_write_timeout(Some(wait));
+    let mut stream = fs_core_os::local_link(stream);
+    if accept(&stream).is_err() {
+        return;
+    }
     let Ok(bytes) = read_frame(&mut stream) else {
         return;
     };
@@ -87,7 +87,7 @@ pub(super) fn listen(
                 return;
             }
             if let Ok(stream) = stream {
-                serve_one(stream, &*check, &sender, fs_core_os::this_node(), wait);
+                serve_one(stream, &*check, &sender, wait);
             }
         }
     });

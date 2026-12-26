@@ -11,8 +11,8 @@ use std::os::unix::fs::MetadataExt as _;
 use std::path::Path;
 
 use fs_core_command::{FormatName, Refusal, RefusalCode};
-use fs_core_format_program_file::{FORMAT_NAME, MAX_TEXT, ProgramFile, parse};
 use fs_core_value::ProgramName;
+use fs_format_fsp::{FORMAT_NAME, MAX_PROGRAM_TEXT as MAX_TEXT, ProgramFile, parse_program};
 use rustix::fs::{Mode, OFlags, openat};
 use rustix::io::Errno;
 
@@ -27,7 +27,7 @@ pub enum PackageFault {
     NotInstalled,
     /// The folder or the file failed a check; the word says which (`package-untrusted`, `package-unreadable`, `package-too-large`).
     Refused(&'static str),
-    /// The program-file format refused the text (`program-file-syntax`).
+    /// The program-file format refused the text (`fsp-syntax`).
     Syntax(Refusal),
 }
 
@@ -100,7 +100,7 @@ pub fn read_program_file(
         return Err(PackageFault::Refused("package-too-large"));
     }
     let text = String::from_utf8(bytes).map_err(|_| syntax("the file is not text"))?;
-    parse(&text).map_err(|error| PackageFault::Syntax(error.refusal()))
+    parse_program(&text).map_err(|error| PackageFault::Syntax(error.refusal()))
 }
 
 fn syntax(detail: &str) -> PackageFault {
