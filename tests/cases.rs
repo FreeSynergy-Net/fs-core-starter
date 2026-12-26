@@ -1,7 +1,7 @@
 //! The case runner: the four cases run from a dev install folder, one line per row: `green <id> <reason>` or
 //! `red <id> <reason>`. A red row names the part that is not wired yet.
 //!
-//! The test has no harness (`harness = false`). By default it prints the table and exits 0, so the normal `cargo test` stays green while
+//! The test has no harness (`harness = false`), but it answers the requests of a normal test binary (`--list`, a name, `--exact`, `--ignored`), so nextest lists and runs every row as one test. By default it prints the table and exits 0, so the normal `cargo test` stays green while
 //! rows are red; with the environment switch `FS_CASES_STRICT=1` the exit code is 1 while any row is red.
 //!
 //! The install folder comes from `--dev-install <folder>` (after `--` in `cargo test`) or the variable `FS_DEV_INSTALL`; without either a
@@ -43,7 +43,53 @@ mod support;
 
 use rows::{ROWS, Row, Verdict};
 
+/// What the harness of a normal test binary asks for, so the rows list and run under nextest: `--list` prints `<id>: test` for every
+/// row, a name (with or without `--exact`) selects the rows to run, and `--ignored` selects nothing (no row is ignored).
+struct Request {
+    list: bool,
+    ignored: bool,
+    exact: bool,
+    names: Vec<String>,
+}
+
+fn request() -> Request {
+    let mut request = Request {
+        list: false,
+        ignored: false,
+        exact: false,
+        names: Vec::new(),
+    };
+    let mut skip_value = false;
+    for argument in std::env::args().skip(1) {
+        if skip_value {
+            skip_value = false;
+            continue;
+        }
+        match argument.as_str() {
+            "--list" => request.list = true,
+            "--ignored" => request.ignored = true,
+            "--exact" => request.exact = true,
+            "--format" | "--test-threads" | "--color" | "--logfile" | "--skip" => skip_value = true,
+            other if other.starts_with('-') => {}
+            other => request.names.push(other.to_owned()),
+        }
+    }
+    request
+}
+
+fn selected(request: &Request, id: &str) -> bool {
+    request.names.is_empty()
+        || request.names.iter().any(|name| {
+            if request.exact {
+                name == id
+            } else {
+                id.contains(name.as_str())
+            }
+        })
+}
+
 fn main() {
+    let request = request();
     let install = install::Install::find();
     let groups: [&[Row]; 10] = [
         &ROWS,
@@ -57,9 +103,23 @@ fn main() {
         &groups_files::ROWS,
         &groups_decisions::ROWS,
     ];
+    if request.list {
+        if !request.ignored {
+            for row in groups.into_iter().flatten() {
+                println!("{}: test", row.id);
+            }
+        }
+        return;
+    }
+    if request.ignored {
+        return;
+    }
     let mut red = 0;
     let mut total = 0;
     for row in groups.into_iter().flatten() {
+        if !selected(&request, row.id) {
+            continue;
+        }
         total += 1;
         match (row.check)(&install) {
             Verdict::Green(reason) => println!("green {} {reason}", row.id),
