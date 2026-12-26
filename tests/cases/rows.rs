@@ -218,7 +218,7 @@ fn bytes(words: &[&str]) -> Vec<u8> {
 }
 
 /// The command line, the call name and the text form against the program file of the dev install.
-fn case5_same_bytes(install: &Install) -> Verdict {
+pub fn case5_same_bytes(install: &Install) -> Verdict {
     let text = match install.program_file("tasks") {
         Ok(text) => text,
         Err(why) => return red(format!("no program file of tasks: {why}")),

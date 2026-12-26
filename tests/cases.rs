@@ -23,6 +23,8 @@ mod groups_platform;
 mod groups_platform_shape;
 #[path = "cases/groups_record.rs"]
 mod groups_record;
+#[path = "cases/groups_surfaces.rs"]
+mod groups_surfaces;
 #[path = "cases/install.rs"]
 mod install;
 #[path = "cases/names.rs"]
@@ -37,7 +39,7 @@ use rows::{ROWS, Row, Verdict};
 
 fn main() {
     let install = install::Install::find();
-    let groups: [&[Row]; 7] = [
+    let groups: [&[Row]; 8] = [
         &ROWS,
         &groups_install::ROWS,
         &groups_clock::ROWS,
@@ -45,6 +47,7 @@ fn main() {
         &groups_more::ROWS,
         &groups_platform::ROWS,
         &groups_platform_shape::ROWS,
+        &groups_surfaces::ROWS,
     ];
     let mut red = 0;
     let mut total = 0;
