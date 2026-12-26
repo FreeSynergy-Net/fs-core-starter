@@ -25,15 +25,15 @@ pub enum Verdict {
     Red(String),
 }
 
-fn green(reason: &str) -> Verdict {
+pub fn green(reason: &str) -> Verdict {
     Verdict::Green(reason.to_owned())
 }
 
-fn red(reason: String) -> Verdict {
+pub fn red(reason: String) -> Verdict {
     Verdict::Red(reason)
 }
 
-fn not_wired(part: &str) -> Verdict {
+pub fn not_wired(part: &str) -> Verdict {
     red(format!("not wired: {part}"))
 }
 

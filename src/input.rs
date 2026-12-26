@@ -1,6 +1,6 @@
 //! The one input: arguments and the name the starter was called by become one command.
 //!
-//! Pattern: Adapter - the starter reads no notation itself. A program's bare name (`tasks`, or `fs-tasks` as argv0) is turned into the
+//! Pattern: Adapter - the starter reads no notation itself. A program's bare name (`<name>`, or `fs-<name>` as argv0) is turned into the
 //! text `fs:program/<name>` and handed to the command-line format together with the other arguments; the format reads and checks it.
 //! Only the option `--dev-install <folder>` is the starter's own: it names the development install folder.
 

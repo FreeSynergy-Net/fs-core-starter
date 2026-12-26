@@ -7,10 +7,18 @@
 //! The install folder comes from `--dev-install <folder>` (after `--` in `cargo test`) or the variable `FS_DEV_INSTALL`; without either a
 //! minimal one is built under the target folder of the build.
 //!
-//! Pattern: Table of rows - the rows are in `tests/cases/rows.rs`, the install folder in `tests/cases/install.rs`.
+//! Pattern: Table of rows - the rows of the four cases are in `tests/cases/rows.rs`, the four groups (`inst-`, `clock-`, `rec-`, `more-`) in `tests/cases/groups_*.rs`, the install folder in `tests/cases/install.rs`.
 
 #![cfg(unix)]
 
+#[path = "cases/groups_clock.rs"]
+mod groups_clock;
+#[path = "cases/groups_install.rs"]
+mod groups_install;
+#[path = "cases/groups_more.rs"]
+mod groups_more;
+#[path = "cases/groups_record.rs"]
+mod groups_record;
 #[path = "cases/install.rs"]
 mod install;
 #[path = "cases/names.rs"]
@@ -21,12 +29,21 @@ mod notations;
 mod rows;
 mod support;
 
-use rows::{ROWS, Verdict};
+use rows::{ROWS, Row, Verdict};
 
 fn main() {
     let install = install::Install::find();
+    let groups: [&[Row]; 5] = [
+        &ROWS,
+        &groups_install::ROWS,
+        &groups_clock::ROWS,
+        &groups_record::ROWS,
+        &groups_more::ROWS,
+    ];
     let mut red = 0;
-    for row in &ROWS {
+    let mut total = 0;
+    for row in groups.into_iter().flatten() {
+        total += 1;
         match (row.check)(&install) {
             Verdict::Green(reason) => println!("green {} {reason}", row.id),
             Verdict::Red(reason) => {
@@ -35,7 +52,7 @@ fn main() {
             }
         }
     }
-    println!("{} green, {red} red", ROWS.len() - red);
+    println!("{} green, {red} red", total - red);
     if red > 0 && std::env::var("FS_CASES_STRICT").is_ok_and(|value| value == "1") {
         std::process::exit(1);
     }

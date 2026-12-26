@@ -44,7 +44,13 @@ impl Install {
     }
 }
 
+/// A module folder with an empty forms file.
 fn module(folder: &Path, name: &str) {
+    module_with(folder, name, "");
+}
+
+/// A module folder: `module.toml`, the forms file with the text `forms`, and an executable `service`.
+pub fn module_with(folder: &Path, name: &str, forms: &str) {
     let home = folder.join(name);
     std::fs::create_dir(&home).unwrap();
     std::fs::write(
@@ -52,9 +58,14 @@ fn module(folder: &Path, name: &str) {
         format!("name = \"{name}\"\nversion = \"0.1.0\"\n"),
     )
     .unwrap();
-    std::fs::write(home.join("forms.toml"), "").unwrap();
+    std::fs::write(home.join("forms.toml"), forms).unwrap();
     std::fs::write(home.join("service"), "#!/bin/sh\n").unwrap();
     std::fs::set_permissions(home.join("service"), std::fs::Permissions::from_mode(0o755)).unwrap();
+}
+
+/// A fresh empty folder under the target folder of the build (never `/tmp`).
+pub fn scratch() -> tempfile::TempDir {
+    tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).unwrap()
 }
 
 fn build(folder: &Path) {
