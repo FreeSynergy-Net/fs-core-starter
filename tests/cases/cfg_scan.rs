@@ -56,8 +56,32 @@ fn inside(text: &str, open: usize) -> &str {
     &text[open + 1..]
 }
 
+/// The text with the inside of every string literal removed, so `feature = "unix-socket"` does not read as an OS branch.
+fn without_strings(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut in_string = false;
+    let mut escaped = false;
+    for c in text.chars() {
+        match (in_string, c) {
+            (true, _) if escaped => escaped = false,
+            (true, '\\') => escaped = true,
+            (true, '"') => {
+                in_string = false;
+                out.push(' ');
+            }
+            (true, _) => {}
+            (false, '"') => {
+                in_string = true;
+                out.push(' ');
+            }
+            (false, _) => out.push(c),
+        }
+    }
+    out
+}
+
 fn names_a_system(inner: &str) -> Option<&'static str> {
-    inner
+    without_strings(inner)
         .split(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
         .find_map(|word| WORDS.iter().copied().find(|known| *known == word))
 }

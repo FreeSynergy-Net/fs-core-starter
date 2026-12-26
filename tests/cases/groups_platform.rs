@@ -7,8 +7,6 @@
 //!
 //! Pattern: Table of rows - one function per row, listed in `ROWS`.
 
-use std::path::PathBuf;
-
 use crate::cfg_scan;
 use crate::install::{Install, scratch};
 use crate::rows::{Row, Verdict, not_wired, red};
@@ -73,20 +71,28 @@ pub const ROWS: [Row; 9] = [
     },
 ];
 
-/// No OS branch in the source of the core crates (every `fs-core-*` crate except the OS crate and its nodes). The repo comes from
-/// `FS_CASES_CONNECTOR_REPO`; without it the row is red and says so (a default path could be a stale checkout).
+/// No OS branch in the source of the core crates (every `fs-core-*` crate except the OS crate and its nodes) of every core repo. The
+/// repos come from `FS_CASES_CORE_REPOS`, a list of checkout folders separated by `:`; without it the row is red and says so (a default
+/// path could be a stale checkout).
 fn no_cfg_in_core(_: &Install) -> Verdict {
-    let Some(repo) = std::env::var_os("FS_CASES_CONNECTOR_REPO").map(PathBuf::from) else {
+    let Some(list) = std::env::var_os("FS_CASES_CORE_REPOS") else {
         return not_wired(
-            "set FS_CASES_CONNECTOR_REPO to the checkout of the connector repo; the scan has no default path",
+            "set FS_CASES_CORE_REPOS to the checkout folders of the core repos, separated by `:`; the scan has no default path",
         );
     };
-    let Some(hits) = cfg_scan::scan(&repo) else {
-        return not_wired("no core crate found to scan in FS_CASES_CONNECTOR_REPO");
-    };
+    let mut hits = Vec::new();
+    for repo in std::env::split_paths(&list) {
+        let Some(found) = cfg_scan::scan(&repo) else {
+            return not_wired(&format!(
+                "no core crate found to scan in {}",
+                repo.display()
+            ));
+        };
+        hits.extend(found);
+    }
     if hits.is_empty() {
         return Verdict::Green(
-            "no cfg, cfg! or cfg_attr naming unix, windows, target_os, target_family or target_vendor and no std::os in the source of the core crates".to_owned(),
+            "no cfg, cfg! or cfg_attr naming unix, windows, target_os, target_family or target_vendor and no std::os in the source of the core crates of the listed repos".to_owned(),
         );
     }
     let shown = hits.iter().take(20).cloned().collect::<Vec<_>>().join("; ");
@@ -132,7 +138,7 @@ fn scan_catches_plants(_: &Install) -> Verdict {
         .count();
     if in_plant == plants.len() && elsewhere == 0 {
         return Verdict::Green(format!(
-            "the scan finds all {in_plant} planted spellings (any, cfg!, cfg_attr, not, target_family, std::os, a multi-line cfg) and none in a clean crate, a comment, the OS crate or a node crate"
+            "the scan finds all {in_plant} planted spellings (any, cfg!, cfg_attr, not, target_family, std::os, a multi-line cfg) and none in a clean crate, a comment, a feature named like a system, the OS crate or a node crate"
         ));
     }
     red(format!(
