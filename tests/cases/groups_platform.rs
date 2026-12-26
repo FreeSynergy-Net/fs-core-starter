@@ -1,30 +1,20 @@
 //! Group `platform-`: the same part asked on fedora, windows and web, plus an apple compile-only row. OS behaviour lives as parts on
-//! the OS node objects (os, unix, linux, fedora, windows, web, apple), never as `if`/`else` or `cfg` branches in core code. Seven rows
-//! are red and name the part that is not wired; no row is faked. The last row is a real scan of the core crates' source.
+//! the OS node objects (os, unix, linux, fedora, windows, web, apple), never as `if`/`else` or `cfg` branches in core code. Most rows
+//! are red and name the part that is not wired; no row is faked. Two rows are real: a scan of the core crates' source for OS branches
+//! (`cfg_scan.rs`) and a row that plants every spelling of such a branch to prove the scan does not lie green.
 //!
 //! Which rows could turn green only through a `cfg` branch in core code: none is accepted; such a row stays red and the table says so.
 //!
 //! Pattern: Table of rows - one function per row, listed in `ROWS`.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
-use crate::install::Install;
-use crate::rows::{Row, Verdict, not_wired};
-
-/// The core crates that must not branch on the operating system (the OS crate and the node crates may).
-const CORE_CRATES: [&str; 1] = ["fs-core-connector"];
-const CORE_PREFIXES: [&str; 1] = ["fs-core-door-"];
-/// Text that names an operating system branch in code.
-const BRANCHES: [&str; 5] = [
-    "cfg(unix",
-    "cfg(windows",
-    "cfg(not(unix",
-    "target_os",
-    "std::os",
-];
+use crate::cfg_scan;
+use crate::install::{Install, scratch};
+use crate::rows::{Row, Verdict, not_wired, red};
 
 /// The rows of the group.
-pub const ROWS: [Row; 8] = [
+pub const ROWS: [Row; 9] = [
     Row {
         id: "platform-peer-fedora",
         check: |_| {
@@ -77,79 +67,76 @@ pub const ROWS: [Row; 8] = [
         id: "platform-no-cfg-in-core",
         check: no_cfg_in_core,
     },
+    Row {
+        id: "platform-cfg-scan-catches-plants",
+        check: scan_catches_plants,
+    },
 ];
 
-/// The `src` folders of the core crates in a repo (a workspace of crates, or one crate).
-fn core_sources(repo: &Path) -> Vec<PathBuf> {
-    let Ok(entries) = std::fs::read_dir(repo.join("crates")) else {
-        return Vec::new();
-    };
-    entries
-        .flatten()
-        .filter(|entry| {
-            let name = entry.file_name().to_string_lossy().into_owned();
-            CORE_CRATES.contains(&name.as_str())
-                || CORE_PREFIXES.iter().any(|prefix| name.starts_with(prefix))
-        })
-        .map(|entry| entry.path().join("src"))
-        .collect()
-}
-
-fn rust_files(folder: &Path, out: &mut Vec<PathBuf>) {
-    let Ok(entries) = std::fs::read_dir(folder) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if path.is_dir() {
-            rust_files(&path, out);
-        } else if path.extension().is_some_and(|ext| ext == "rs") {
-            out.push(path);
-        }
-    }
-}
-
-/// No `cfg(unix|windows|target_os)` and no `std::os` in the core crates. The repo comes from `FS_CASES_CONNECTOR_REPO`, else the
-/// connector checkout next to the starter.
+/// No OS branch in the source of the core crates (every `fs-core-*` crate except the OS crate and its nodes). The repo comes from
+/// `FS_CASES_CONNECTOR_REPO`; without it the row is red and says so (a default path could be a stale checkout).
 fn no_cfg_in_core(_: &Install) -> Verdict {
-    let repo = std::env::var_os("FS_CASES_CONNECTOR_REPO").map_or_else(
-        || Path::new(env!("CARGO_MANIFEST_DIR")).join("../connector-0cb7b16"),
-        PathBuf::from,
-    );
-    let mut files = Vec::new();
-    let folders = core_sources(&repo);
-    if folders.is_empty() {
+    let Some(repo) = std::env::var_os("FS_CASES_CONNECTOR_REPO").map(PathBuf::from) else {
         return not_wired(
-            "no core crate found to scan (set FS_CASES_CONNECTOR_REPO to the connector repo)",
+            "set FS_CASES_CONNECTOR_REPO to the checkout of the connector repo; the scan has no default path",
         );
-    }
-    for folder in folders {
-        rust_files(&folder, &mut files);
-    }
-    let mut hits = Vec::new();
-    for file in files {
-        let text = std::fs::read_to_string(&file).unwrap_or_default();
-        for (number, line) in text.lines().enumerate() {
-            if line.trim_start().starts_with("//") {
-                continue;
-            }
-            for branch in BRANCHES {
-                if line.contains(branch) {
-                    let shown = file.strip_prefix(&repo).unwrap_or(&file).display();
-                    hits.push(format!("{shown}:{} `{branch}`", number + 1));
-                }
-            }
-        }
-    }
+    };
+    let Some(hits) = cfg_scan::scan(&repo) else {
+        return not_wired("no core crate found to scan in FS_CASES_CONNECTOR_REPO");
+    };
     if hits.is_empty() {
         return Verdict::Green(
-            "no cfg(unix|windows|target_os) and no std::os in the source of the core crates"
-                .to_owned(),
+            "no cfg, cfg! or cfg_attr naming unix, windows, target_os, target_family or target_vendor and no std::os in the source of the core crates".to_owned(),
         );
     }
     let shown = hits.iter().take(20).cloned().collect::<Vec<_>>().join("; ");
     Verdict::Red(format!(
         "{} cfg-only: OS branches in core code: {shown}",
         hits.len()
+    ))
+}
+
+/// The scan must not lie green: planted branches in every spelling are found, an exempt node crate and a clean crate are not.
+fn scan_catches_plants(_: &Install) -> Verdict {
+    let folder = scratch();
+    let write = |name: &str, text: &str| {
+        let src = folder.path().join("crates").join(name).join("src");
+        std::fs::create_dir_all(&src).unwrap();
+        std::fs::write(src.join("lib.rs"), text).unwrap();
+    };
+    let plants = [
+        "#[cfg(any(unix, test))]\nfn a() {}",
+        "fn b() { if cfg!(windows) {} }",
+        "#[cfg_attr(unix, derive(Debug))]\nstruct C;",
+        "#[cfg(not(target_family = \"windows\"))]\nfn d() {}",
+        "use std::os::fd::RawFd;",
+        "#[cfg(all(test,\n    target_vendor = \"apple\"))]\nfn e() {}",
+    ];
+    write("fs-core-plant", &plants.join("\n"));
+    write(
+        "fs-core-clean",
+        "#[cfg(test)]\nmod tests {}\n// cfg(unix) in a comment\n",
+    );
+    write("fs-core-os-linux", "#[cfg(unix)]\nfn node() {}");
+    write("fs-core-os", "#[cfg(windows)]\nfn os() {}");
+    let Some(hits) = cfg_scan::scan(folder.path()) else {
+        return red("the scan found no crate in the planted folder".to_owned());
+    };
+    let in_plant = hits
+        .iter()
+        .filter(|hit| hit.contains("fs-core-plant"))
+        .count();
+    let elsewhere = hits
+        .iter()
+        .filter(|hit| !hit.contains("fs-core-plant"))
+        .count();
+    if in_plant == plants.len() && elsewhere == 0 {
+        return Verdict::Green(format!(
+            "the scan finds all {in_plant} planted spellings (any, cfg!, cfg_attr, not, target_family, std::os, a multi-line cfg) and none in a clean crate, a comment, the OS crate or a node crate"
+        ));
+    }
+    red(format!(
+        "planted {} spellings, found {in_plant}; {elsewhere} hits where none belong: {hits:?}",
+        plants.len()
     ))
 }

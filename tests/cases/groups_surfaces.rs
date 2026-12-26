@@ -51,7 +51,7 @@ pub const ROWS: [Row; 26] = [
         id: "surfaces-list-one-item-bytes",
         check: |_: &Install| {
             not_wired(
-                "one list parameter with one item gives the same bytes in the command line, markdown link, `<fs-object>` and program file (needs fs-core-command 0.2.0 and the list readers of C10)",
+                "one list parameter with one item gives the same bytes in the command line, markdown link, `<fs-object>` and program file (needs fs-core-command 0.2.0 and the list readers of the format crates)",
             )
         },
     },
@@ -83,7 +83,7 @@ pub const ROWS: [Row; 26] = [
         id: "surfaces-list-workflow-step",
         check: |_: &Install| {
             not_wired(
-                "a workflow step list gives the same bytes as the command line; a non-text item is refused (needs the workflow step reader of C12)",
+                "a workflow step list gives the same bytes as the command line; a non-text item is refused (needs the workflow step reader (fs-core-format-workflow))",
             )
         },
     },
@@ -91,7 +91,7 @@ pub const ROWS: [Row; 26] = [
         id: "surfaces-list-mcp-call",
         check: |_: &Install| {
             not_wired(
-                "an MCP call list gives the same bytes as the command line; a non-text item is refused (needs the MCP reader of C10)",
+                "an MCP call list gives the same bytes as the command line; a non-text item is refused (needs the MCP reader (a format crate))",
             )
         },
     },
@@ -107,7 +107,7 @@ pub const ROWS: [Row; 26] = [
         id: "surfaces-list-stamp-vector",
         check: |_: &Install| {
             not_wired(
-                "the stamp over a command with a list verifies against a golden vector (needs fs-core-command 0.2.0 and the contract of C1)",
+                "the stamp over a command with a list verifies against a golden vector (needs fs-core-command 0.2.0 and the connector contract)",
             )
         },
     },
@@ -123,7 +123,7 @@ pub const ROWS: [Row; 26] = [
         id: "surfaces-list-one-cap",
         check: |_: &Install| {
             not_wired(
-                "the largest legal command, stamped, passes connector and door; one byte more is refused by encode (needs fs-core-command 0.2.0 and the door of C1)",
+                "the largest legal command, stamped, passes connector and door; one byte more is refused by encode (needs fs-core-command 0.2.0 and the door)",
             )
         },
     },
@@ -131,7 +131,7 @@ pub const ROWS: [Row; 26] = [
         id: "surfaces-list-old-client",
         check: |_: &Install| {
             not_wired(
-                "a 0.1 client talking to a 0.2 door gets the one equal refusal for an unknown version tag, never a parse panic (needs the connector side of C1)",
+                "a 0.1 client talking to a 0.2 door gets the one equal refusal for an unknown version tag, never a parse panic (needs the connector side)",
             )
         },
     },
@@ -139,7 +139,7 @@ pub const ROWS: [Row; 26] = [
         id: "surfaces-context-ref-typed",
         check: |_: &Install| {
             not_wired(
-                "a step argument written as a reference reaches the run as a `ContextRef`, never as text (needs the value crate and the step reader of C12)",
+                "a step argument written as a reference reaches the run as a `ContextRef`, never as text (needs the value crate and the workflow step reader (fs-core-format-workflow))",
             )
         },
     },
@@ -147,7 +147,7 @@ pub const ROWS: [Row; 26] = [
         id: "surfaces-context-ref-not-sniffed",
         check: |_: &Install| {
             not_wired(
-                "a literal text `.input.x` in a step, a command line, a markdown link, an `<fs-object>`, a program file and an MCP call stays a literal everywhere (needs C12 and C10)",
+                "a literal text `.input.x` in a step, a command line, a markdown link, an `<fs-object>`, a program file and an MCP call stays a literal everywhere (needs the workflow step reader and the format crates)",
             )
         },
     },
@@ -155,7 +155,7 @@ pub const ROWS: [Row; 26] = [
         id: "surfaces-context-ref-forward-refused",
         check: |_: &Install| {
             not_wired(
-                "a reference to a later step, to the step itself or to a step that does not dominate the reading step is refused when the plan is read with `forward-reference` (needs the plan check of C9)",
+                "a reference to a later step, to the step itself or to a step that does not dominate the reading step is refused when the plan is read with `forward-reference` (needs the workflow plan check)",
             )
         },
     },
@@ -163,7 +163,7 @@ pub const ROWS: [Row; 26] = [
         id: "surfaces-context-ref-unresolved-refused",
         check: |_: &Install| {
             not_wired(
-                "a reference to a missing input or answer field makes the run refuse with `unresolved-reference` naming step and field, never an empty text (needs the run of C9)",
+                "a reference to a missing input or answer field makes the run refuse with `unresolved-reference` naming step and field, never an empty text (needs the workflow run)",
             )
         },
     },
@@ -171,7 +171,7 @@ pub const ROWS: [Row; 26] = [
         id: "surfaces-context-ref-secret-refused",
         check: |_: &Install| {
             not_wired(
-                "an answer field that holds a Secret never resolves into plain Command text: `secret-in-reference` unless the target parameter takes a secret through the secret port (needs the run of C9)",
+                "an answer field that holds a Secret never resolves into plain Command text: `secret-in-reference` unless the target parameter takes a secret through the secret port (needs the workflow run)",
             )
         },
     },
@@ -179,7 +179,7 @@ pub const ROWS: [Row; 26] = [
         id: "surfaces-context-ref-name-rule-both-ways",
         check: |_: &Install| {
             not_wired(
-                "every step id the sheet accepts parses in `.step.<id>.x` and every `StepName` is a valid sheet step id (needs the value crate and C2's sheet)",
+                "every step id the sheet accepts parses in `.step.<id>.x` and every `StepName` is a valid sheet step id (needs the value crate and the workflow sheet)",
             )
         },
     },
@@ -187,7 +187,7 @@ pub const ROWS: [Row; 26] = [
         id: "surfaces-context-ref-subject-text",
         check: |_: &Install| {
             not_wired(
-                "`.subject` resolves to the object id text and `.subject.<field>` is refused, never read (needs the value crate and the run of C9)",
+                "`.subject` resolves to the object id text and `.subject.<field>` is refused, never read (needs the value crate and the workflow run)",
             )
         },
     },
@@ -195,7 +195,7 @@ pub const ROWS: [Row; 26] = [
         id: "surfaces-context-ref-only-in-value",
         check: |_: &Install| {
             not_wired(
-                "a step whose mode, target or word is written as a reference is refused when the plan is read (needs the step reader of C12 and the plan check of C9)",
+                "a step whose mode, target or word is written as a reference is refused when the plan is read (needs the workflow step reader (fs-core-format-workflow) and the workflow plan check)",
             )
         },
     },

@@ -11,6 +11,8 @@
 
 #![cfg(unix)]
 
+#[path = "cases/cfg_scan.rs"]
+mod cfg_scan;
 #[path = "cases/groups_clock.rs"]
 mod groups_clock;
 #[path = "cases/groups_files.rs"]
