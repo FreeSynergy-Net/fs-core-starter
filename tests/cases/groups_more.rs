@@ -12,8 +12,17 @@ use fs_core_module::installed::Installed;
 use crate::install::{Install, module_with, scratch};
 use crate::rows::{Row, Verdict, green, not_wired, red};
 
-/// Names of the example modules and programs: none may appear in the starter's `src`.
-const EXAMPLES: [&str; 4] = ["clock", "tasks", "writers", "demo"];
+/// Identifiers of the example programs and modules (never plain words that are also core concepts): none may appear in the starter's `src`.
+const EXAMPLES: [&str; 8] = [
+    "fs-clock",
+    "fs-module-clock",
+    "fs-tasks",
+    "fs-module-tasks",
+    "fs-writers",
+    "fs-module-writers",
+    "fs-demo",
+    "fs-module-demo",
+];
 
 /// The rows of the group.
 pub const ROWS: [Row; 3] = [
