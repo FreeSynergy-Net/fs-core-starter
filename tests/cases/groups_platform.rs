@@ -61,7 +61,7 @@ pub const ROWS: [Row; 8] = [
         id: "platform-clock-boot-web",
         check: |_| {
             not_wired(
-                "`boot_clock` on web answers none or reduced with reason `no-suspend-count`, never a wall-clock value (node web)",
+                "`boot_clock` on web is Away with reason `no-suspend-count`, never reduced and never a wall-clock value (node web)",
             )
         },
     },
