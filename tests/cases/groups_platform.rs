@@ -102,13 +102,14 @@ fn no_cfg_in_core(_: &Install) -> Verdict {
     ))
 }
 
-/// The scan must not lie green: planted branches in every spelling are found, an exempt node crate and a clean crate are not.
+/// The scan must not lie green: planted branches in every spelling are found, and an exempt node crate, a clean crate, a comment of
+/// every kind and a feature named like a system are not.
 fn scan_catches_plants(_: &Install) -> Verdict {
     let folder = scratch();
-    let write = |name: &str, text: &str| {
-        let src = folder.path().join("crates").join(name).join("src");
-        std::fs::create_dir_all(&src).unwrap();
-        std::fs::write(src.join("lib.rs"), text).unwrap();
+    let write = |name: &str, file: &str, text: &str| {
+        let path = folder.path().join("crates").join(name).join(file);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, text).unwrap();
     };
     let plants = [
         "#[cfg(any(unix, test))]\nfn a() {}",
@@ -118,31 +119,85 @@ fn scan_catches_plants(_: &Install) -> Verdict {
         "use std::os::fd::RawFd;",
         "#[cfg(all(test,\n    target_vendor = \"apple\"))]\nfn e() {}",
     ];
-    write("fs-core-plant", &plants.join("\n"));
+    write("fs-core-plant", "src/lib.rs", &plants.join("\n"));
+    write(
+        "fs-core-plant-runtime",
+        "src/lib.rs",
+        "fn f() -> bool { std::env::consts::OS == \"linux\" }",
+    );
+    write(
+        "fs-core-plant-family",
+        "src/lib.rs",
+        "fn f() -> bool { std::env::consts::FAMILY == \"unix\" }",
+    );
+    write(
+        "fs-core-plant-manifest",
+        "Cargo.toml",
+        "[package]\nname = \"x\"\n[target.'cfg(unix)'.dependencies]\nserde = \"1\"\n",
+    );
+    write(
+        "fs-core-plant-crate",
+        "Cargo.toml",
+        "[package]\nname = \"x\"\n[dependencies]\nlibc = \"0.2\"\n",
+    );
+    write(
+        "fs-core-plant-build",
+        "build.rs",
+        "fn main() { let _ = std::env::var(\"CARGO_CFG_TARGET_OS\"); }",
+    );
     write(
         "fs-core-clean",
-        "#[cfg(test)]\nmod tests {}\n// cfg(unix) in a comment\n",
+        "src/lib.rs",
+        "#[cfg(test)]\nmod tests {}\n// cfg(unix) in a comment\nfn g() {} // trailing cfg!(windows)\n/* cfg(unix) in a block /* nested */ */\n#[cfg(feature = \"unix-socket\")]\nfn f() { let _ = \"// not a comment cfg(unix)\"; }\n",
     );
-    write("fs-core-os-linux", "#[cfg(unix)]\nfn node() {}");
-    write("fs-core-os", "#[cfg(windows)]\nfn os() {}");
+    write(
+        "fs-core-clean",
+        "Cargo.toml",
+        "[package]\nname = \"x\"\n[dependencies]\nserde = \"1\"\n",
+    );
+    write(
+        "fs-core-os-linux",
+        "src/lib.rs",
+        "#[cfg(unix)]\nfn node() {}",
+    );
+    write("fs-core-os", "src/lib.rs", "#[cfg(windows)]\nfn os() {}");
+    write(
+        "fs-core-os",
+        "Cargo.toml",
+        "[dependencies]\nlibc = \"0.2\"\n",
+    );
     let Some(hits) = cfg_scan::scan(folder.path()) else {
         return red("the scan found no crate in the planted folder".to_owned());
     };
-    let in_plant = hits
+    let found = |name: &str| {
+        hits.iter()
+            .filter(|hit| hit.contains(&format!("/{name}/")))
+            .count()
+    };
+    let in_plant = found("fs-core-plant");
+    let single = [
+        "fs-core-plant-runtime",
+        "fs-core-plant-family",
+        "fs-core-plant-manifest",
+        "fs-core-plant-crate",
+        "fs-core-plant-build",
+    ];
+    let missed: Vec<&str> = single
         .iter()
-        .filter(|hit| hit.contains("fs-core-plant"))
-        .count();
+        .copied()
+        .filter(|name| found(name) == 0)
+        .collect();
     let elsewhere = hits
         .iter()
-        .filter(|hit| !hit.contains("fs-core-plant"))
+        .filter(|hit| !hit.contains("/fs-core-plant"))
         .count();
-    if in_plant == plants.len() && elsewhere == 0 {
+    if in_plant == plants.len() && missed.is_empty() && elsewhere == 0 {
         return Verdict::Green(format!(
-            "the scan finds all {in_plant} planted spellings (any, cfg!, cfg_attr, not, target_family, std::os, a multi-line cfg) and none in a clean crate, a comment, a feature named like a system, the OS crate or a node crate"
+            "the scan finds all {in_plant} planted cfg spellings (any, cfg!, cfg_attr, not, target_family, std::os, a multi-line cfg), a runtime branch on consts::OS and consts::FAMILY, a target table and a system crate in a manifest and a build script reading CARGO_CFG_TARGET_OS, and nothing in a clean crate, any kind of comment, a feature named like a system, a string with slashes, the OS crate or a node crate"
         ));
     }
     red(format!(
-        "planted {} spellings, found {in_plant}; {elsewhere} hits where none belong: {hits:?}",
+        "planted {} spellings, found {in_plant}; missed crates {missed:?}; {elsewhere} hits where none belong: {hits:?}",
         plants.len()
     ))
 }
