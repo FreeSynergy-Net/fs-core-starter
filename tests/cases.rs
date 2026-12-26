@@ -7,7 +7,7 @@
 //! The install folder comes from `--dev-install <folder>` (after `--` in `cargo test`) or the variable `FS_DEV_INSTALL`; without either a
 //! minimal one is built under the target folder of the build.
 //!
-//! Pattern: Table of rows - the rows of the four cases are in `tests/cases/rows.rs`, the four groups (`inst-`, `clock-`, `rec-`, `more-`) in `tests/cases/groups_*.rs`, the install folder in `tests/cases/install.rs`.
+//! Pattern: Table of rows - the rows of the four cases are in `tests/cases/rows.rs`, the five groups (`inst-`, `clock-`, `rec-`, `more-`, `platform-`) in `tests/cases/groups_*.rs`, the install folder in `tests/cases/install.rs`.
 
 #![cfg(unix)]
 
@@ -17,6 +17,8 @@ mod groups_clock;
 mod groups_install;
 #[path = "cases/groups_more.rs"]
 mod groups_more;
+#[path = "cases/groups_platform.rs"]
+mod groups_platform;
 #[path = "cases/groups_record.rs"]
 mod groups_record;
 #[path = "cases/install.rs"]
@@ -33,12 +35,13 @@ use rows::{ROWS, Row, Verdict};
 
 fn main() {
     let install = install::Install::find();
-    let groups: [&[Row]; 5] = [
+    let groups: [&[Row]; 6] = [
         &ROWS,
         &groups_install::ROWS,
         &groups_clock::ROWS,
         &groups_record::ROWS,
         &groups_more::ROWS,
+        &groups_platform::ROWS,
     ];
     let mut red = 0;
     let mut total = 0;
