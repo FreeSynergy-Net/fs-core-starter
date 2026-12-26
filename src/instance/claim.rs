@@ -3,7 +3,9 @@
 //! Pattern: Active Object with RAII (see [`Serving`]); the claim is the one entry.
 
 use std::io;
-use std::os::fd::{AsRawFd as _, OwnedFd};
+use std::os::fd::AsRawFd as _;
+
+use fs_core_os::PrivateFolder;
 use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -33,13 +35,13 @@ pub enum Claim {
 }
 
 /// The path of the socket file `name` through the open handle of the private folder.
-pub(crate) fn through(dir: &OwnedFd, name: &str) -> PathBuf {
-    PathBuf::from(format!("/proc/self/fd/{}", dir.as_raw_fd())).join(name)
+pub(crate) fn through(dir: &PrivateFolder, name: &str) -> PathBuf {
+    PathBuf::from(format!("/proc/self/fd/{}", dir.handle().as_raw_fd())).join(name)
 }
 
 /// Removes the file `name` of the private folder, through its handle.
-pub(crate) fn forget(dir: &OwnedFd, name: &str) {
-    let _ = unlinkat(dir, name, AtFlags::empty());
+pub(crate) fn forget(dir: &PrivateFolder, name: &str) {
+    let _ = unlinkat(dir.handle(), name, AtFlags::empty());
 }
 
 fn hand_over(path: &Path, words: &[String], wait: Duration) -> io::Result<bool> {
@@ -63,7 +65,10 @@ pub fn claim(
 ) -> Claim {
     let name = format!("{program}{SOCKET_SUFFIX}");
     for _ in 0..2 {
-        let Ok(dir) = fs_core_os::open_private_dir(runtime) else {
+        let Ok(dir) = fs_core_os::this_node()
+            .private_folder()
+            .open_private(runtime)
+        else {
             return Claim::Unavailable("runtime-dir-not-private");
         };
         match hand_over(&through(&dir, &name), words, wait) {
