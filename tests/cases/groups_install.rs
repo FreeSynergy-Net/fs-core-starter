@@ -5,7 +5,7 @@
 
 use std::ffi::OsStr;
 
-use fs_core_command::{CommandAnswer, Target, encode};
+use fs_core_command::{CommandAnswer, Param, Target, encode};
 use fs_core_starter::{Exit, Request};
 
 use crate::runner::install::Install;
@@ -75,7 +75,10 @@ fn one_command(_: &Install) -> Verdict {
     let params: Vec<(String, &str)> = command
         .params()
         .iter()
-        .map(|(name, value)| (name.to_string(), value.as_str()))
+        .filter_map(|(name, value)| match value {
+            Param::Text(text) => Some((name.to_string(), text.as_str())),
+            Param::List(_) => None,
+        })
         .collect();
     if module.to_string() == "package"
         && word.to_string() == "install"
