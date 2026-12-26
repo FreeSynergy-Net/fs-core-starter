@@ -43,6 +43,7 @@ fs-core-format-html = { version = "0.1.0", registry = "freesynergy" }
 fs-core-compositor = { version = "0.1.0", registry = "freesynergy" }
 fs-core-engine-contract = { version = "0.1.0", registry = "freesynergy" }
 fs-engine-blinc = { version = "0.0.1", registry = "freesynergy" }
+fs-core-format-reader = { version = "0.1.0", registry = "freesynergy" }
 tempfile = "3"
 
 [lints.rust]
