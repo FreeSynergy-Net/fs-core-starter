@@ -8,7 +8,9 @@ use std::ffi::OsStr;
 use fs_core_command::{Command, CommandAnswer, Mode, encode};
 use fs_core_format_html::elements;
 use fs_core_format_markdown::commands;
+use fs_core_format_reader::{KnownKinds, read_html, read_markdown};
 use fs_core_starter::{Exit, Request};
+use fs_core_value::{CheckedName as _, KindName};
 
 use crate::runner::rows::Verdict;
 use crate::runner::support::{Start, arguments, record, world};
@@ -111,4 +113,44 @@ pub fn act_markdown() -> Verdict {
     Verdict::Green(
         "markdown link read by the format, run through the act flow: the fake workflow port got the bytes of the command line; the real workflow host and door are still fakes".to_owned(),
     )
+}
+
+/// The reader of the embeds of a text: the same task object written as a markdown image and as an `<fs-object>` element gives the same render
+/// request; a link that asks to act is no embed; a kind the host does not know is refused with its word; the label stays apart from the command.
+pub fn reader() -> Verdict {
+    const ID: &str = "0193f5c2-0000-7000-8000-000000000001";
+    let known = KnownKinds::new([KindName::parse("Task").unwrap()]);
+    let markdown =
+        format!("Look ![the task](fs:object/Task/{ID}) and [do it](fs:tasks.new-task?title=x).");
+    let html =
+        format!("<p>Look <fs-object target=\"fs:object/Task/{ID}\">the task</fs-object></p>");
+    let (Ok(from_markdown), Ok(from_html)) =
+        (read_markdown(&markdown, &known), read_html(&html, &known))
+    else {
+        return Verdict::Red("the reader refused a plain text".to_owned());
+    };
+    let ([image], [element]) = (from_markdown.as_slice(), from_html.as_slice()) else {
+        return Verdict::Red(format!(
+            "{} markdown embeds and {} html embeds, one each expected (the act link must not count)",
+            from_markdown.len(),
+            from_html.len()
+        ));
+    };
+    let (Ok(a), Ok(b)) = (&image.request, &element.request) else {
+        return Verdict::Red("a known kind was refused".to_owned());
+    };
+    if a != b || image.label != "the task" || element.label != "the task" {
+        return Verdict::Red("the two notations give other requests or labels".to_owned());
+    }
+    let other = format!("![x](fs:object/unknownkind/{ID})");
+    let refused = read_markdown(&other, &known)
+        .ok()
+        .and_then(|all| all.into_iter().next())
+        .and_then(|embed| embed.request.err());
+    match refused {
+        Some(why) if why.code.as_text() == "word-unknown" => Verdict::Green(
+            "one reader library (fs-core-format-reader) over the two formats: a markdown image and an `<fs-object>` of one task give the same render request with the label kept apart, an act link is no embed, an unknown kind is `word-unknown`. Checkable here: reading only. Drawing the object inside the text is the compositor's (row case3-second-window)".to_owned(),
+        ),
+        other => Verdict::Red(format!("an unknown kind gave {other:?}, `word-unknown` expected")),
+    }
 }
