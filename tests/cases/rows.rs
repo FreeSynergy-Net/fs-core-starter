@@ -157,7 +157,7 @@ fn case3_reader(_: &Install) -> Verdict {
 }
 
 fn case3_language(_: &Install) -> Verdict {
-    not_wired("language object and clock object with a live view")
+    crate::runner::language_rows::case3_language()
 }
 
 fn check4_stamp(_: &Install) -> Verdict {

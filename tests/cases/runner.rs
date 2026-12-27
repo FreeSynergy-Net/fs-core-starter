@@ -31,6 +31,8 @@ mod groups_record;
 mod groups_surfaces;
 #[path = "install.rs"]
 mod install;
+#[path = "language_rows.rs"]
+mod language_rows;
 #[path = "listing.rs"]
 mod listing;
 #[path = "lists.rs"]

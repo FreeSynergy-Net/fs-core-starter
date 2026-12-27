@@ -38,7 +38,7 @@ pub const ROWS: [Row; 6] = [
     },
     Row {
         id: "clock-language",
-        check: |_| not_wired("language object: a language change shown in the clock window"),
+        check: |_| crate::runner::language_rows::clock_language(),
     },
 ];
 
