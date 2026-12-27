@@ -31,16 +31,20 @@ use crate::runner::menu_window_text::description;
 
 /// What the recorder kept of the last draw.
 #[derive(Default)]
-struct Last {
-    root: Option<Node>,
-    bytes: Vec<u8>,
+pub struct Last {
+    /// The scene of the last draw.
+    pub root: Option<Node>,
+    /// The picture bytes of the last draw.
+    pub bytes: Vec<u8>,
 }
 
 /// The real engine and a note of its last scene and picture.
 #[derive(Clone)]
-struct Recorder {
-    inner: Arc<BlincEngine<BlincRaster>>,
-    last: Arc<Mutex<Last>>,
+pub struct Recorder {
+    /// The real engine.
+    pub inner: Arc<BlincEngine<BlincRaster>>,
+    /// The note of the last draw.
+    pub last: Arc<Mutex<Last>>,
 }
 
 impl EngineDraw for Recorder {
@@ -222,7 +226,7 @@ impl MenuWindow {
 }
 
 /// Every node that is an entry (`menu-entry`, or the fallback `item`), clones, in tree order.
-fn collect(node: &Node, found: &mut Vec<Node>) {
+pub fn collect(node: &Node, found: &mut Vec<Node>) {
     if matches!(node.block.as_str(), "menu-entry" | "item") {
         found.push(node.clone());
     }
@@ -231,7 +235,7 @@ fn collect(node: &Node, found: &mut Vec<Node>) {
     }
 }
 
-fn label_of(node: &Node) -> Option<String> {
+pub fn label_of(node: &Node) -> Option<String> {
     let wanted = SlotName::parse("label").ok()?;
     match node
         .slots
