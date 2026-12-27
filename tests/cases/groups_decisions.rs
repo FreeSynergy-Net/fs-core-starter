@@ -10,7 +10,7 @@ use crate::runner::rows::{Row, not_wired};
 pub const ROWS: [Row; 10] = [
     Row {
         id: "decision-only-declared-operators-steer",
-        check: |_: &Install| crate::runner::run_refs::only_declared_operators_steer(),
+        check: |_: &Install| crate::runner::decision_rows::only_declared_operators_steer(),
     },
     Row {
         id: "decision-operator-call-reads-outcome",
@@ -62,7 +62,7 @@ pub const ROWS: [Row; 10] = [
     },
     Row {
         id: "decision-switch-is-total",
-        check: |_: &Install| crate::runner::run_refs::switch_is_total(),
+        check: |_: &Install| crate::runner::decision_rows::switch_is_total(),
     },
     Row {
         id: "decision-notyet-is-bounded",

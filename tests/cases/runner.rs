@@ -9,6 +9,8 @@ mod clock_window;
 mod compile_fail;
 #[path = "context_refs.rs"]
 mod context_refs;
+#[path = "decision_rows.rs"]
+mod decision_rows;
 #[path = "door.rs"]
 mod door;
 #[path = "files_host.rs"]
@@ -61,6 +63,8 @@ mod platform_scan;
 mod records_host;
 #[path = "rows.rs"]
 mod rows;
+#[path = "run_fakes.rs"]
+mod run_fakes;
 #[path = "run_refs.rs"]
 mod run_refs;
 #[path = "../support/mod.rs"]
