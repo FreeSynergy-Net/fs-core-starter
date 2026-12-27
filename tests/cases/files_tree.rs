@@ -87,20 +87,20 @@ fn rig() -> Result<Rig, String> {
 }
 
 impl Rig {
-    /// A root folder of person 1 (the format of its tree is fixed here).
+    /// A root folder of person 1 with a portable tree.
     fn root(&self, name: &str) -> Result<ObjectId, String> {
+        self.root_of(name, PathFormat::Portable)
+    }
+
+    /// A root folder of person 1; the name format of its tree is fixed here.
+    fn root_of(&self, name: &str, format: PathFormat) -> Result<ObjectId, String> {
         let verified = self.door.verified(&person_text(1))?;
         let grant = verified.write().map_err(|why| format!("{why:?}"))?;
         self.runtime
-            .block_on(self.host.member_create(
-                "Folder",
-                None,
-                name,
-                Some(PathFormat::Portable),
-                &[],
-                &grant,
-                NOW,
-            ))
+            .block_on(
+                self.host
+                    .member_create("Folder", None, name, Some(format), &[], &grant, NOW),
+            )
             .map(|made| made.id)
             .map_err(|why| format!("root {name}: {}", why.code()))
     }
@@ -288,4 +288,39 @@ fn trash_inner() -> Result<String, String> {
         return Err("after the restore the name is not taken again".to_owned());
     }
     Ok("deleting a folder hides the folder and everything below it; its name stays held (name-in-trash) so nothing is overwritten and no name is invented; the restore brings back the subfolder and the file under the same parent".to_owned())
+}
+
+/// A tree on a linux disk keeps exact names: two names that differ only in case both exist; the stricter rule of a portable tree refuses a
+/// move of such a member into it when its name is taken there, and refuses any move between trees of different formats.
+pub fn name_collision_linux() -> Verdict {
+    verdict(linux_inner())
+}
+
+fn linux_inner() -> Result<String, String> {
+    let rig = rig()?;
+    let linux = rig.root_of("disk", PathFormat::Linux)?;
+    let upper = rig.make("File", linux, "Report")?;
+    rig.make("File", linux, "report")?;
+    let mut found = rig.names("File", linux)?;
+    found.sort();
+    if found != ["Report", "report"] {
+        return Err(format!(
+            "a linux tree lists {found:?}, wanted both Report and report"
+        ));
+    }
+    let portable = rig.root_of("shared", PathFormat::Portable)?;
+    rig.make("File", portable, "report")?;
+    let into = rig.move_to("File", upper, 1, portable);
+    if into != Err("format-differs".to_owned()) {
+        return Err(format!(
+            "a move from a linux tree into a portable one gave {into:?}, wanted format-differs"
+        ));
+    }
+    let same = rig.make("File", portable, "REPORT");
+    if same != Err("name-taken".to_owned()) {
+        return Err(format!(
+            "the portable tree gave {same:?} for REPORT beside report, wanted name-taken"
+        ));
+    }
+    Ok("in a tree whose root says Linux the names Report and report are two names and both exist; the portable tree keeps them as one name, and a member does not move between the two formats (format-differs): the stricter rule is not bypassed by a move".to_owned())
 }

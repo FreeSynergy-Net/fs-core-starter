@@ -25,11 +25,7 @@ pub const ROWS: [Row; 7] = [
     },
     Row {
         id: "files-name-collision-linux",
-        check: |_: &Install| {
-            not_wired(
-                "tree on a linux disk (the only name format that exists is Portable, so a second format is missing in fs-core-format-path): case sensitivity is a fact of the format of the tree's root for the operating system family, not of a cfg branch and not of the OS part; the same two names differ by exact comparison and both exist; copying them into a person's tree is checked against the stricter rule",
-            )
-        },
+        check: |_: &Install| crate::runner::files_tree::name_collision_linux(),
     },
     Row {
         id: "files-delete-directory-to-trash",
