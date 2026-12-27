@@ -77,12 +77,11 @@ fn start(subject: bool) -> Result<ActStart, String> {
     })
 }
 
+/// The state of a run, its step records and the parameters each step sent.
+type RunOutcome = (RunState, Vec<StepRecord>, Vec<Vec<(String, String)>>);
+
 /// Runs the plan of `rows` over the fakes; the first word answers `first_answer`.
-fn run(
-    rows: &PlanRows,
-    first_answer: CommandAnswer,
-    subject: bool,
-) -> Result<(RunState, Vec<StepRecord>, Vec<Vec<(String, String)>>), String> {
+fn run(rows: &PlanRows, first_answer: CommandAnswer, subject: bool) -> Result<RunOutcome, String> {
     let plan = name(plan_from_rows(rows))?;
     let world = World::new(first_answer);
     let runner = Runner::new(&world, &world, &world);
