@@ -153,7 +153,9 @@ fn rig() -> Result<Rig, String> {
                 store,
                 vec![
                     KindData::new("Folder", &FOLDER, "name"),
-                    KindData::new("File", &FILE, "name").reference("parent", "Folder"),
+                    KindData::new("File", &FILE, "name")
+                        .reference("parent", "Folder")
+                        .content_fields("size", "digest", "media-type"),
                     KindData::new("Picture", &PICTURE, "name"),
                     KindData::new("Link", &LINK, "name").link("target", "File"),
                 ],
@@ -223,27 +225,33 @@ fn create_in_root_inner() -> Result<String, String> {
         .block_on(rig.host.store_content(&grant, Cursor::new(bytes.clone())))
         .map_err(|why| format!("store_content: {}", why.code()))?;
     let expected: [u8; DIGEST_LEN] = Sha256::digest(&bytes).into();
-    if measured.digest != Digest::from_bytes(expected)
-        || measured.size != bytes.len() as u64
-        || measured.media_type != "image/png"
+    if *measured.digest() != Digest::from_bytes(expected)
+        || measured.size() != bytes.len() as u64
+        || measured.media_type() != "image/png"
     {
         return Err(format!(
             "the host measured {measured:?}, not the real digest, size and image/png"
         ));
     }
-    let size = measured.size.to_string();
-    let digest = measured.digest.to_string();
-    rig.create(
-        "File",
-        1,
-        &[
-            ("name", "a.png"),
-            ("parent", &root),
-            ("size", &size),
-            ("digest", &digest),
-            ("media-type", &measured.media_type),
-        ],
-    )?;
+    let digest = measured.digest().to_string();
+    // A caller that names one of the three measured fields is refused: only the host fills them.
+    let forged = rig.create("File", 1, &[("name", "forged.png"), ("size", "1")]);
+    if !matches!(&forged, Err(why) if why.ends_with("field-read-only")) {
+        return Err(format!(
+            "a caller naming `size` got {forged:?}, wanted field-read-only"
+        ));
+    }
+    let made = rig
+        .runtime
+        .block_on(rig.host.create_with_content(
+            "File",
+            &fields(&[("name", "a.png"), ("parent", &root)]),
+            &measured,
+            &grant,
+            NOW,
+        ))
+        .map_err(|why| format!("create_with_content: {}", why.code()))?;
+    let _ = made;
     let mine = rig.list("File", 1)?;
     let other = rig.list("File", 2)?;
     let Some(row) = mine.first() else {
@@ -261,7 +269,16 @@ fn create_in_root_inner() -> Result<String, String> {
             other.len()
         ));
     }
-    Ok("the host measured digest, size and image/png of the bytes, the file is a record in the person's root folder, the owner lists it and another person lists none. The binding of the measured values into the record is done by the caller here: the host has no word that takes them from the measurement, and a caller could still write other values (card for the host)".to_owned())
+    if value(row, "size") != Some(measured.size().to_string().as_str())
+        || value(row, "media-type") != Some("image/png")
+    {
+        return Err(format!(
+            "the record holds size {:?} and type {:?}, not the measured ones",
+            value(row, "size"),
+            value(row, "media-type")
+        ));
+    }
+    Ok("the host measured digest, size and image/png of the bytes and wrote them into the file record itself (create_with_content); a caller that names one of the three fields is refused with field-read-only; the file sits in the person's root folder, the owner lists it and another person lists none".to_owned())
 }
 
 /// A link to a target that does not exist is written and says dangling; an unseen target answers byte-equal; a link shows nothing of its target.
