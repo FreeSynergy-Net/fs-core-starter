@@ -109,11 +109,7 @@ pub const ROWS: [Row; 27] = [
     },
     Row {
         id: "surfaces-context-ref-not-sniffed",
-        check: |_: &Install| {
-            not_wired(
-                "a literal text `.input.x` in a step, a command line, a markdown link, an `<fs-object>`, a program file and an MCP call stays a literal everywhere (needs the workflow step reader and the format crates)",
-            )
-        },
+        check: |_: &Install| crate::runner::lists::not_sniffed(),
     },
     Row {
         id: "surfaces-context-ref-forward-refused",

@@ -192,3 +192,35 @@ pub fn one_write_form() -> Verdict {
         "the target text of a list (one item, many items with a text parameter, the empty marker) is written back exactly as it was read",
     )
 }
+
+/// A parameter value that looks like a context reference is a plain text everywhere: the command line, the markdown link and the `<fs-object>`
+/// give the same bytes, the parameter decodes to `Param::Text` with the text as written, and the workflow step reader keeps it as a literal.
+/// The MCP call (C10) is open; the program file has no parameter site by ruling.
+pub fn not_sniffed() -> Verdict {
+    for text in [".input.x", ".subject", ".step.first.id"] {
+        let bytes = match same(&format!("fs:tasks.new-task?title={text}")) {
+            Ok(bytes) => bytes,
+            Err(red) => return red,
+        };
+        let params = match params_of(&bytes) {
+            Ok(params) => params,
+            Err(red) => return red,
+        };
+        match params.as_slice() {
+            [(name, Param::Text(value))] if name == "title" && value == text => {}
+            other => return red(format!("`{text}` did not stay a literal text: {other:?}")),
+        }
+        match fs_workflow_runner::source_from_columns(Some(text), None) {
+            Ok(fs_workflow_runner::SourceRow::Literal(kept)) if kept == text => {}
+            other => {
+                return red(format!(
+                    "the step reader did not keep `{text}` literal: {other:?}"
+                ));
+            }
+        }
+    }
+    red(
+        "PARTLY wired, the clause `the MCP call` (JSON, C10) is open: a literal `.input.x`, `.subject` and `.step.first.id` stay plain text in the command line, the markdown link, the `<fs-object>` and the workflow step literal column; the program file has no parameter site by ruling"
+            .to_owned(),
+    )
+}
