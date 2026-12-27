@@ -324,3 +324,29 @@ fn linux_inner() -> Result<String, String> {
     }
     Ok("in a tree whose root says Linux the names Report and report are two names and both exist; the portable tree keeps them as one name, and a member does not move between the two formats (format-differs): the stricter rule is not bypassed by a move".to_owned())
 }
+
+/// In a linux tree the composed and the decomposed spelling of one name are two names: the host keeps both as written and only the compare
+/// key is normalised; a tree that holds the pair is reported as a collision naming both, never hidden.
+pub fn name_linux_keeps_both_forms() -> Verdict {
+    verdict(both_forms_inner())
+}
+
+fn both_forms_inner() -> Result<String, String> {
+    let rig = rig()?;
+    let linux = rig.root_of("disk", PathFormat::Linux)?;
+    let composed = rig.make("File", linux, "caf\u{e9}");
+    let decomposed = rig.make("File", linux, "cafe\u{301}");
+    if composed.is_err() || decomposed.is_err() {
+        return Err(format!(
+            "the composed and the decomposed form gave {composed:?} and {decomposed:?}: the host stores every name in NFC whatever the format, so the second form of one name is refused as taken; wanted both kept as written and the pair reported as a collision"
+        ));
+    }
+    let mut found = rig.names("File", linux)?;
+    found.sort();
+    if found != ["cafe\u{301}", "caf\u{e9}"] {
+        return Err(format!(
+            "the linux tree lists {found:?}, not both spellings as written"
+        ));
+    }
+    Ok("a linux tree keeps the composed and the decomposed spelling of one name as two names, stored as written".to_owned())
+}

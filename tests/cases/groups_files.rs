@@ -10,7 +10,7 @@ use crate::runner::install::Install;
 use crate::runner::rows::Row;
 
 /// The rows of the group.
-pub const ROWS: [Row; 7] = [
+pub const ROWS: [Row; 8] = [
     Row {
         id: "files-create-in-root",
         check: |_: &Install| crate::runner::files_host::create_in_root(),
@@ -22,6 +22,10 @@ pub const ROWS: [Row; 7] = [
     Row {
         id: "files-name-collision-portable",
         check: |_: &Install| crate::runner::files_tree::name_collision_portable(),
+    },
+    Row {
+        id: "files-name-linux-keeps-both-forms",
+        check: |_: &Install| crate::runner::files_tree::name_linux_keeps_both_forms(),
     },
     Row {
         id: "files-name-collision-linux",
