@@ -1,22 +1,37 @@
 //! The window of the clock on the real path: the real compositor (its ports are the fakes of the display kit, because the door, the
 //! description source and the live view of the clock belong to other parts) draws through the real engine `fs-engine-blinc`. The description
-//! of the window is ONE `text` block bound to two views: the displayed time and the style `mono`.
+//! of the window is ONE `text` block bound to two views: the displayed time and the style `mono`. The views are the real
+//! `LanguageClockViews` of the clock module (a window that heard no language owner shows English).
 //!
 //! Pattern: Fixture builder - one compositor over the real engine, one function that shows a time and renders the window.
 
 use fs_core_compositor::compose::ComposeSettings;
-use fs_core_compositor::description::{KnownBlocks, ReadLimits, read_description};
-use fs_core_compositor::windows::{Compositor, CompositorLimits, Connection, Parts, PortSet};
+use fs_core_compositor::description::{KnownBlocks, Name, ReadLimits, read_description};
+use fs_core_compositor::windows::{Compositor, CompositorLimits, Connection, Parts, PortSet, Views};
+use fs_core_compositor_sources::Caller;
 use fs_core_compositor_contract::{
     ActorRef, Engine, FrontendRef, LookRef, OpenWindow, Picture, Size, SizeCeiling, Target,
 };
 use fs_core_compositor_kit::{
     FakeActionSink, FakeClock, FakeDescriptionSource, FakeDoor, FakeModuleLink, FakeNonceSource,
-    FakeViews, RecordingDraw, SharedLink,
+    RecordingDraw, SharedLink,
 };
 use fs_core_engine_contract::{BlockName, ConnectionAudience};
 use fs_core_value::{PartyKind, PersonRef, Reference};
+use fs_core_registry::live::Owner;
 use fs_engine_blinc::{BlincEngine, BlincRaster};
+use fs_module_clock_window::{Instant, LanguageClockViews};
+use std::sync::Arc;
+
+/// The live views of the clock module, shared between the compositor (which asks) and the test (which sets the instant).
+#[derive(Clone)]
+struct SharedViews(Arc<LanguageClockViews>);
+
+impl Views for SharedViews {
+    fn text(&self, caller: &Caller, view: &Name) -> Option<String> {
+        self.0.text(caller, view)
+    }
+}
 
 type Draw = Connection<RecordingDraw<BlincEngine<BlincRaster>>>;
 type Ports = PortSet<
@@ -27,7 +42,7 @@ type Ports = PortSet<
     SharedLink,
     FakeActionSink,
     FakeNonceSource,
-    FakeViews,
+    SharedViews,
 >;
 
 const DESCRIPTION: &str = r#"
@@ -77,7 +92,7 @@ fn reference(text: &str) -> Reference {
 /// The clock window: a compositor over the real engine and the views the test steers.
 pub struct ClockWindow {
     compositor: Compositor<Ports>,
-    views: FakeViews,
+    views: SharedViews,
     person: PersonRef,
     frontend: FrontendRef,
 }
@@ -91,7 +106,7 @@ impl ClockWindow {
         let frontend = FrontendRef(reference("urn:fs:frontend:clock:1"));
         let source = FakeDescriptionSource::new().with(frontend.clone(), description);
         let (door, clock, sink) = (FakeDoor::new(), FakeClock::new(), FakeActionSink::new());
-        let views = FakeViews::new();
+        let views = SharedViews(Arc::new(LanguageClockViews::new(Owner::new("fs-object-host"), None, || 0)));
         let blocks = BLOCKS
             .iter()
             .map(|b| BlockName::parse(b).unwrap())
@@ -126,8 +141,7 @@ impl ClockWindow {
 
     /// Shows `time` in the clock view and renders the window at 200 by 100.
     pub fn render(&self, time: &str) -> Result<Picture, String> {
-        self.views.show("time-now", time);
-        self.views.show("time-style", "mono");
+        self.views.0.set_instant(Instant { time: time.to_owned(), day: "Monday".to_owned() });
         let view = self.compositor.as_subject(self.person.clone());
         view.open(OpenWindow::new(
             self.frontend.clone(),

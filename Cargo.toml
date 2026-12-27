@@ -68,6 +68,9 @@ fs-core-registry = { version = "0.4.0", registry = "freesynergy" }
 fs-object-language-tag = { version = "0.1.0", registry = "freesynergy" }
 fs-core-format-path = { version = "0.1.0", registry = "freesynergy" }
 sha2 = "0.10"
+fs-core-compositor-sources = { version = "0.1.0", registry = "freesynergy" }
+# The views of the clock window: the language-following adapter of the clock module, not a fake.
+fs-module-clock-window = { version = "0.1.0", registry = "freesynergy" }
 tempfile = "3"
 
 [lints.rust]
