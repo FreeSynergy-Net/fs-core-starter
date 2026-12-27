@@ -87,8 +87,8 @@ fn clock_window(_: &Install) -> Verdict {
     }
 }
 
-/// A time the view shows reaches the pixels: the same time gives the same bytes, a new time gives new bytes. The view here is the
-/// fake of the kit; the live view of the clock OBJECT is the row `clock-object`.
+/// A time the view shows reaches the pixels: the same time gives the same bytes, a new time gives new bytes. The views here are the language-following adapter of the
+/// clock module; the live view of the clock OBJECT is the row `clock-object`.
 fn clock_live_time(_: &Install) -> Verdict {
     let window = match ClockWindow::new() {
         Ok(window) => window,
@@ -111,6 +111,6 @@ fn clock_live_time(_: &Install) -> Verdict {
         );
     }
     green(
-        "a shown time reaches the pixels: same time, same bytes; a new time, new bytes (the view is the kit fake, the live view of the object is the row clock-object)",
+        "a shown time reaches the pixels: same time, same bytes; a new time, new bytes (the views are the language-following adapter of the clock module; the live view of the clock object is the row clock-object)",
     )
 }

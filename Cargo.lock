@@ -2712,6 +2712,7 @@ dependencies = [
  "fs-core-compositor",
  "fs-core-compositor-contract",
  "fs-core-compositor-kit",
+ "fs-core-compositor-sources",
  "fs-core-connector",
  "fs-core-contract",
  "fs-core-door-client",
@@ -2722,6 +2723,7 @@ dependencies = [
  "fs-core-format-html",
  "fs-core-format-markdown",
  "fs-core-format-reader",
+ "fs-core-format-target",
  "fs-core-module",
  "fs-core-object-host",
  "fs-core-object-serve",
@@ -2733,8 +2735,10 @@ dependencies = [
  "fs-core-value",
  "fs-engine-blinc",
  "fs-format-fsp",
+ "fs-module-clock-window",
  "fs-object-language-tag",
  "fs-objects",
+ "fs-workflow-runner",
  "rustix 1.1.7",
  "tempfile",
  "tokio",
@@ -2780,6 +2784,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-module-clock-window"
+version = "0.1.0"
+dependencies = [
+ "fs-core-compositor",
+ "fs-core-compositor-sources",
+ "fs-core-object-text",
+ "fs-core-object-text-icu",
+ "fs-core-registry 0.1.0",
+ "fs-object-language-tag",
+]
+
+[[package]]
 name = "fs-object"
 version = "0.9.0"
 dependencies = [
@@ -2816,6 +2832,24 @@ dependencies = [
  "turso",
  "unicode-normalization",
  "uuid",
+]
+
+[[package]]
+name = "fs-workflow-act"
+version = "0.5.0"
+dependencies = [
+ "fs-core-command",
+ "fs-core-value",
+]
+
+[[package]]
+name = "fs-workflow-runner"
+version = "0.5.0"
+dependencies = [
+ "fs-core-command",
+ "fs-core-value",
+ "fs-workflow-act",
+ "sha2 0.11.3",
 ]
 
 [[package]]
