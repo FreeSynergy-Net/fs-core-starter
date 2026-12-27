@@ -44,6 +44,8 @@ fs-core-format-mcp = { version = "0.1.0", registry = "freesynergy" }
 fs-core-format-workflow = { version = "0.1.0", registry = "freesynergy" }
 fs-workflow-runner = { version = "0.5.0", registry = "freesynergy" }
 fs-workflow-act = { version = "0.5.0", registry = "freesynergy" }
+fs-workflow-act-handler = { version = "0.5.0", registry = "freesynergy" }
+fs-workflow-starter = { version = "0.5.0", registry = "freesynergy" }
 # The window of the clock: the real compositor behind its ports (fakes of the kit) and the real engine, for the rows clock-window and clock-live-time.
 fs-core-compositor = { version = "0.1.0", registry = "freesynergy" }
 fs-core-engine-contract = { version = "0.1.0", registry = "freesynergy" }

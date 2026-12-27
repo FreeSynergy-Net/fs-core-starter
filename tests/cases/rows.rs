@@ -114,7 +114,7 @@ fn case1_window(_: &Install) -> Verdict {
 }
 
 fn case1_new_task(_: &Install) -> Verdict {
-    not_wired("workflow host and object host: \"new task\" ends nowhere yet")
+    crate::runner::start_rows::new_task()
 }
 
 /// The act flow against the fake workflow port: canonical bytes out, no window, no module started.
