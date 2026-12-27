@@ -175,3 +175,48 @@ pub fn old_client() -> Verdict {
         "a client of another layout is not read by the call layout, and the command bytes with an unknown version tag (own tag {own}) get one equal refusal from the decode, never a panic"
     ))
 }
+
+/// The golden frame of a call whose command carries a list: the real client verifies the stamp, the command reads back with its list in
+/// order, and the same command made here has exactly the bytes of the frame body.
+pub fn stamp_vector() -> Verdict {
+    let frame = fs_core_door_wiring_kit::golden_list_frame();
+    let read = match fs_core_door_wiring_kit::verify_golden_list_frame(&frame) {
+        Ok(command) => command,
+        Err(why) => return red(format!("the golden frame was not verified: {why}")),
+    };
+    let params = read.params();
+    match params.iter().find(|(name, _)| name.as_str() == "tags") {
+        Some((_, Param::List(list))) if list.items() == ["b", "a", "c d"] => {}
+        other => return red(format!("the list did not read back in order: {other:?}")),
+    }
+    let own = match Command::new(
+        read.mode(),
+        read.target().clone(),
+        vec![
+            (
+                ParamName::parse("tags").expect("a name"),
+                Param::List(
+                    ParamList::new(vec!["b".to_owned(), "a".to_owned(), "c d".to_owned()])
+                        .expect("a list"),
+                ),
+            ),
+            (
+                ParamName::parse("title").expect("a name"),
+                Param::Text("hello".to_owned()),
+            ),
+        ],
+    ) {
+        Ok(command) => command,
+        Err(why) => return red(format!("the command was not made here: {why:?}")),
+    };
+    let Some(message) = Message::from_bytes(&frame) else {
+        return red("the call layout did not read the golden frame".to_owned());
+    };
+    match encode(&own) {
+        Ok(bytes) if bytes == message.body => green(
+            "the golden frame verifies with the real client, its list reads back in order (b, a, c d), and the same command made here has exactly the bytes of the frame body",
+        ),
+        Ok(_) => red("the command made here has other bytes than the golden frame body".to_owned()),
+        Err(why) => red(format!("the command made here was not encoded: {why:?}")),
+    }
+}

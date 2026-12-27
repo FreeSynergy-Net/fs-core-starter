@@ -77,11 +77,7 @@ pub const ROWS: [Row; 27] = [
     },
     Row {
         id: "surfaces-list-stamp-vector",
-        check: |_: &Install| {
-            not_wired(
-                "the stamp over a command with a list verifies against a golden vector (needs fs-core-command 0.2.0 and the connector contract)",
-            )
-        },
+        check: |_: &Install| crate::runner::caps::stamp_vector(),
     },
     Row {
         id: "surfaces-list-one-write-form",
