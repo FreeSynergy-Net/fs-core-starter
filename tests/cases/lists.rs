@@ -107,7 +107,7 @@ pub fn order_kept() -> Verdict {
     }
 }
 
-/// The empty list is one empty marker, differs from no parameter, and an empty item next to items is refused. The TOML forms are open.
+/// The empty list is one empty marker, differs from no parameter, and an empty item next to items is refused. The TOML form is the workflow step, the JSON form the MCP call.
 pub fn empty_vs_absent() -> Verdict {
     let empty = match same("fs:tasks.sync?programs.item=") {
         Ok(bytes) => bytes,
@@ -128,9 +128,45 @@ pub fn empty_vs_absent() -> Verdict {
             return red;
         }
     }
-    red(
-        "PARTLY wired, the clauses `programs = []` (TOML, the workflow step: C12) and `[]` (JSON, the MCP call: C10) are open: the empty marker differs from no parameter and an empty item next to items is refused in the command line, the markdown link and the `<fs-object>`"
-            .to_owned(),
+    // The TOML clause (the workflow step): `programs = []` is the empty marker, `[""]` is refused, and no `programs` differs from `[]`.
+    match step_bytes("call = \"sync:1@tasks\"\n[with]\nprograms = []\n") {
+        Ok(bytes) if bytes == empty => {}
+        Ok(_) => {
+            return red(
+                "`programs = []` gives other bytes than the empty marker of the command line"
+                    .to_owned(),
+            );
+        }
+        Err(why) => return red(format!("`programs = []` was refused: {why}")),
+    }
+    match step_bytes("call = \"sync:1@tasks\"\n") {
+        Ok(bytes) if bytes == absent => {}
+        Ok(_) => {
+            return red("a step without `programs` gives other bytes than no parameter".to_owned());
+        }
+        Err(why) => return red(format!("a step without `programs` was refused: {why}")),
+    }
+    for text in [
+        "call = \"sync:1@tasks\"\n[with]\nprograms = [\"a\", \"\"]\n",
+        "call = \"sync:1@tasks\"\n[with]\nprograms = [\"\", \"a\"]\n",
+    ] {
+        if step_bytes(text).is_ok() {
+            return red("an empty item next to items was taken in the workflow step".to_owned());
+        }
+    }
+    // The JSON clause (the MCP call): `{"programs":[]}` is the empty marker and an empty item is refused.
+    match mcp_bytes("tasks-sync", r#"{"programs":[]}"#) {
+        Ok(bytes) if bytes == empty => {}
+        Ok(_) => {
+            return red("`[]` of the MCP call gives other bytes than the empty marker".to_owned());
+        }
+        Err(why) => return red(format!("`[]` of the MCP call was refused: {why}")),
+    }
+    if mcp_bytes("tasks-sync", r#"{"programs":["a",""]}"#).is_ok() {
+        return red("an empty item next to items was taken in the MCP call".to_owned());
+    }
+    green(
+        "the empty list is one empty marker and differs from no parameter in the command line, the markdown link, the `<fs-object>`, the workflow step (`programs = []`) and the MCP call (`[]`); an empty item next to items is refused in each",
     )
 }
 
@@ -252,6 +288,60 @@ fn mcp_bytes(tool: &str, arguments: &str) -> Result<Vec<u8>, String> {
     let command = fs_core_format_mcp::read_tool_call(tool, arguments, &tools)
         .map_err(|why| format!("{why:?}"))?;
     encode(&command).map_err(|why| format!("{why:?}"))
+}
+
+/// The bytes of one call step (TOML text), or why it was refused; a reference is never resolved here (the rows use none).
+fn step_bytes(text: &str) -> Result<Vec<u8>, String> {
+    let step = fs_core_format_workflow::read_call_step(text).map_err(|why| format!("{why}"))?;
+    let command = step.command(|_| None).map_err(|why| format!("{why}"))?;
+    encode(&command).map_err(|why| format!("{why:?}"))
+}
+
+/// A step of a workflow gives the same bytes as the command line for the same word and texts, and a call that is no `function:version@namespace`
+/// is refused.
+pub fn workflow_step() -> Verdict {
+    let line = match same("fs:tasks.new-task?title=x") {
+        Ok(bytes) => bytes,
+        Err(red) => return red,
+    };
+    match step_bytes("call = \"new-task:1@tasks\"\n[with]\ntitle = \"x\"\n") {
+        Ok(bytes) if bytes == line => {}
+        Ok(_) => return red("the workflow step gave other bytes than the command line".to_owned()),
+        Err(why) => return red(format!("the workflow step was refused: {why}")),
+    }
+    for call in ["new-task@tasks", "New-Task:1@tasks", "new-task:1@Tasks"] {
+        if step_bytes(&format!("call = \"{call}\"\n")).is_ok() {
+            return red(format!(
+                "a call that is no word, version and module was taken: {call}"
+            ));
+        }
+    }
+    green(
+        "a workflow step with literal arguments gives the same bytes as the command line; a call that is no function:version@namespace is refused. The case of a context reference under a fixed context is the run's row (context-ref rows)",
+    )
+}
+
+/// A workflow step list gives the same bytes as the command line, and a non-text item is refused.
+pub fn list_workflow_step() -> Verdict {
+    let line = match same("fs:tasks.sync?programs.item=a&programs.item=b&since=3") {
+        Ok(bytes) => bytes,
+        Err(red) => return red,
+    };
+    match step_bytes("call = \"sync:1@tasks\"\n[with]\nprograms = [\"a\", \"b\"]\nsince = \"3\"\n")
+    {
+        Ok(bytes) if bytes == line => {}
+        Ok(_) => return red("the workflow list gave other bytes than the command line".to_owned()),
+        Err(why) => return red(format!("the workflow list was refused: {why}")),
+    }
+    for item in ["1", "true", "[\"a\"]", "{ x = \"a\" }"] {
+        let text = format!("call = \"sync:1@tasks\"\n[with]\nprograms = [{item}]\n");
+        if step_bytes(&text).is_ok() {
+            return red(format!("a non-text item was taken: {item}"));
+        }
+    }
+    green(
+        "a workflow step list gives the same bytes as the command line, and a number, a bool, a list or a table as an item is refused",
+    )
 }
 
 /// An MCP tool call gives the same bytes as the command line for the same word and texts, and an unlisted tool is refused.

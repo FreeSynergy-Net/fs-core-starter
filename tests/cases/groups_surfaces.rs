@@ -25,11 +25,7 @@ pub const ROWS: [Row; 27] = [
     },
     Row {
         id: "surfaces-workflow-step",
-        check: |_: &Install| {
-            not_wired(
-                "reader of a workflow step: a step of a workflow gives the same Command bytes as the command line",
-            )
-        },
+        check: |_: &Install| crate::runner::lists::workflow_step(),
     },
     Row {
         id: "surfaces-mcp-call",
@@ -61,11 +57,7 @@ pub const ROWS: [Row; 27] = [
     },
     Row {
         id: "surfaces-list-workflow-step",
-        check: |_: &Install| {
-            not_wired(
-                "a workflow step list gives the same bytes as the command line; a non-text item is refused (needs the workflow step reader (fs-core-format-workflow))",
-            )
-        },
+        check: |_: &Install| crate::runner::lists::list_workflow_step(),
     },
     Row {
         id: "surfaces-list-mcp-call",
