@@ -10,6 +10,7 @@ use std::ffi::OsStr;
 use fs_core_command::{Command, Mode, Param, decode, encode};
 use fs_core_format_target::{parse, render};
 use fs_core_starter::Request;
+use fs_core_value::CheckedName as _;
 
 use crate::runner::notations::{html_command, markdown_command};
 use crate::runner::rows::{Verdict, green, red};
@@ -218,9 +219,83 @@ pub fn not_sniffed() -> Verdict {
                 ));
             }
         }
+        match mcp_bytes("tasks-new-task", &format!("{{\"title\":\"{text}\"}}")) {
+            Ok(mcp) if mcp == bytes => {}
+            Ok(_) => {
+                return red(format!(
+                    "the MCP call made `{text}` something else than the text"
+                ));
+            }
+            Err(why) => return red(format!("the MCP call refused the literal `{text}`: {why}")),
+        }
     }
-    red(
-        "PARTLY wired, the clause `the MCP call` (JSON, C10) is open: a literal `.input.x`, `.subject` and `.step.first.id` stay plain text in the command line, the markdown link, the `<fs-object>` and the workflow step literal column; the program file has no parameter site by ruling"
-            .to_owned(),
+    green(
+        "a literal `.input.x`, `.subject` and `.step.first.id` stay plain text, with the same bytes, in the command line, the markdown link, the `<fs-object>` and the MCP call, and the step reader keeps them literal (the program file has no parameter site by ruling)",
+    )
+}
+
+/// The tools an MCP host lists for the rows: the words of the target texts above.
+fn mcp_tools() -> Result<fs_core_format_mcp::Tools, String> {
+    let word = |module: &str, word: &str| -> Result<_, String> {
+        Ok((
+            fs_core_value::ModuleName::parse(module).map_err(|why| format!("{why:?}"))?,
+            fs_core_value::CommandWord::parse(word).map_err(|why| format!("{why:?}"))?,
+        ))
+    };
+    Ok(fs_core_format_mcp::Tools::new(vec![
+        word("tasks", "sync")?,
+        word("tasks", "new-task")?,
+    ]))
+}
+
+/// The bytes of an MCP tool call, or why it was refused.
+fn mcp_bytes(tool: &str, arguments: &str) -> Result<Vec<u8>, String> {
+    let tools = mcp_tools()?;
+    let command = fs_core_format_mcp::read_tool_call(tool, arguments, &tools)
+        .map_err(|why| format!("{why:?}"))?;
+    encode(&command).map_err(|why| format!("{why:?}"))
+}
+
+/// An MCP tool call gives the same bytes as the command line for the same word and texts, and an unlisted tool is refused.
+pub fn mcp_call() -> Verdict {
+    let line = match same("fs:tasks.new-task?title=x") {
+        Ok(bytes) => bytes,
+        Err(red) => return red,
+    };
+    match mcp_bytes("tasks-new-task", r#"{"title":"x"}"#) {
+        Ok(bytes) if bytes == line => {}
+        Ok(_) => return red("the MCP call gave other bytes than the command line".to_owned()),
+        Err(why) => return red(format!("the MCP call was refused: {why}")),
+    }
+    if mcp_bytes("tasks-unlisted", "{}").is_ok() {
+        return red("an unlisted tool was taken".to_owned());
+    }
+    green(
+        "an MCP tool call of a listed word gives the same bytes as the command line, and an unlisted tool is refused",
+    )
+}
+
+/// An MCP list argument gives the same bytes as the command line, and a non-text item is refused.
+pub fn list_mcp_call() -> Verdict {
+    let line = match same("fs:tasks.sync?programs.item=a&programs.item=b&since=3") {
+        Ok(bytes) => bytes,
+        Err(red) => return red,
+    };
+    match mcp_bytes("tasks-sync", r#"{"programs":["a","b"],"since":"3"}"#) {
+        Ok(bytes) if bytes == line => {}
+        Ok(_) => return red("the MCP list gave other bytes than the command line".to_owned()),
+        Err(why) => return red(format!("the MCP list was refused: {why}")),
+    }
+    for arguments in [
+        r#"{"programs":[1]}"#,
+        r#"{"programs":[["a"]]}"#,
+        r#"{"programs":[null]}"#,
+    ] {
+        if mcp_bytes("tasks-sync", arguments).is_ok() {
+            return red(format!("a non-text item was taken: {arguments}"));
+        }
+    }
+    green(
+        "an MCP list gives the same bytes as the command line, and a number, a list or a null as an item is refused",
     )
 }

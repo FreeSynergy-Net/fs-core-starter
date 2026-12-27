@@ -33,11 +33,7 @@ pub const ROWS: [Row; 27] = [
     },
     Row {
         id: "surfaces-mcp-call",
-        check: |_: &Install| {
-            not_wired(
-                "reader of an MCP call: a tool call gives the same Command bytes as the command line",
-            )
-        },
+        check: |_: &Install| crate::runner::lists::mcp_call(),
     },
     Row {
         id: "surfaces-synonym-names",
@@ -73,11 +69,7 @@ pub const ROWS: [Row; 27] = [
     },
     Row {
         id: "surfaces-list-mcp-call",
-        check: |_: &Install| {
-            not_wired(
-                "an MCP call list gives the same bytes as the command line; a non-text item is refused (needs the MCP reader (a format crate))",
-            )
-        },
+        check: |_: &Install| crate::runner::lists::list_mcp_call(),
     },
     Row {
         id: "surfaces-list-kind-mixed",
