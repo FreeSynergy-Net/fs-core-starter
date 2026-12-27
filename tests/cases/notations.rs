@@ -27,7 +27,7 @@ const KINDS: [(&str, &str, Mode); 4] = [
     ("workflow act", "fs:workflow/nightly?day=mon", Mode::Act),
 ];
 
-fn line_bytes(text: &str, mode: Mode) -> Vec<u8> {
+pub fn line_bytes(text: &str, mode: Mode) -> Vec<u8> {
     let flag = if mode == Mode::Act {
         "--act"
     } else {
@@ -37,7 +37,7 @@ fn line_bytes(text: &str, mode: Mode) -> Vec<u8> {
     encode(request.command()).unwrap()
 }
 
-fn markdown_command(text: &str, mode: Mode) -> Result<Command, String> {
+pub fn markdown_command(text: &str, mode: Mode) -> Result<Command, String> {
     let bang = if mode == Mode::Render { "!" } else { "" };
     let found =
         commands(&format!("Before {bang}[label]({text}) after.")).map_err(|e| format!("{e:?}"))?;
@@ -47,7 +47,7 @@ fn markdown_command(text: &str, mode: Mode) -> Result<Command, String> {
     item.command.clone().map_err(|e| e.refusal().code.as_text())
 }
 
-fn html_command(text: &str, mode: Mode) -> Result<Command, String> {
+pub fn html_command(text: &str, mode: Mode) -> Result<Command, String> {
     let word = if mode == Mode::Act { "act" } else { "render" };
     let page = format!("<p><fs-object target=\"{text}\" mode=\"{word}\">label</fs-object></p>");
     let found = elements(&page).map_err(|e| format!("{e:?}"))?;
