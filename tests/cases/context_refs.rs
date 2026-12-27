@@ -47,6 +47,8 @@ fn step(id: &str, flow: FlowRow) -> Result<StepRow, String> {
         module: Some(ModuleName::parse("notes").map_err(|why| format!("{why:?}"))?),
         word: Some(CommandWord::parse("create").map_err(|why| format!("{why:?}"))?),
         flow,
+        operator: None,
+        seat: None,
     })
 }
 
@@ -65,7 +67,9 @@ fn plan_rows(reader: &str, reference: &str) -> Result<PlanRows, String> {
                 ContextRef::parse(reference).map_err(|why| format!("{why:?}"))?,
             ),
         }],
-        branches: 0,
+        cases: Vec::new(),
+        tests: Vec::new(),
+        members: 0,
         unread: Vec::new(),
     })
 }
