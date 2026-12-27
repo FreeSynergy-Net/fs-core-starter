@@ -17,35 +17,23 @@ pub const ROWS: [Row; 7] = [
     },
     Row {
         id: "files-move-into-folder",
-        check: |_: &Install| {
-            not_wired(
-                "object host: a file moves into a folder in one write that changes its one parent; a move of a folder into itself or below itself is refused",
-            )
-        },
+        check: |_: &Install| crate::runner::files_tree::move_into_folder(),
     },
     Row {
         id: "files-name-collision-portable",
-        check: |_: &Install| {
-            not_wired(
-                "object host: two names that differ only in case (after the Unicode normal form) in one folder of a person's tree are the same name, the second create is refused, two creates at once give one success and one refusal",
-            )
-        },
+        check: |_: &Install| crate::runner::files_tree::name_collision_portable(),
     },
     Row {
         id: "files-name-collision-linux",
         check: |_: &Install| {
             not_wired(
-                "tree on a linux disk: case sensitivity is a fact of the format of the tree's root for the operating system family, not of a cfg branch and not of the OS part; the same two names differ by exact comparison and both exist; copying them into a person's tree is checked against the stricter rule",
+                "tree on a linux disk (the only name format that exists is Portable, so a second format is missing in fs-core-format-path): case sensitivity is a fact of the format of the tree's root for the operating system family, not of a cfg branch and not of the OS part; the same two names differ by exact comparison and both exist; copying them into a person's tree is checked against the stricter rule",
             )
         },
     },
     Row {
         id: "files-delete-directory-to-trash",
-        check: |_: &Install| {
-            not_wired(
-                "object host: deleting a directory moves the whole subtree to the trash as a state of the records, and a restore brings the subtree back to its parent; a name conflict on restore gives a new name or a question, never an overwrite",
-            )
-        },
+        check: |_: &Install| crate::runner::files_tree::delete_directory_to_trash(),
     },
     Row {
         id: "files-link-dangling",
