@@ -79,9 +79,9 @@ fn clock_window(_: &Install) -> Verdict {
         Err(why) => return red(why),
     };
     match window.render("12:00:00") {
-        Ok(picture) if !picture.bytes.is_empty() => {
-            green("the real compositor draws the clock window through the real engine (a picture of the size asked)")
-        }
+        Ok(picture) if !picture.bytes.is_empty() => green(
+            "the real compositor draws the clock window through the real engine (a picture of the size asked)",
+        ),
         Ok(_) => red("the engine gave an empty picture".to_owned()),
         Err(why) => red(why),
     }
@@ -106,7 +106,11 @@ fn clock_live_time(_: &Install) -> Verdict {
         return red("the same time gave two different pictures".to_owned());
     }
     if first.bytes == later.bytes {
-        return red("a new time gave the same picture: the view does not reach the pixels".to_owned());
+        return red(
+            "a new time gave the same picture: the view does not reach the pixels".to_owned(),
+        );
     }
-    green("a shown time reaches the pixels: same time, same bytes; a new time, new bytes (the view is the kit fake, the live view of the object is the row clock-object)")
+    green(
+        "a shown time reaches the pixels: same time, same bytes; a new time, new bytes (the view is the kit fake, the live view of the object is the row clock-object)",
+    )
 }

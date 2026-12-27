@@ -30,7 +30,7 @@ pub const ROWS: [Row; 9] = [
     },
     Row {
         id: "inst-door-stamp",
-        check: |_| not_wired("door: the stamp of the person on the install command"),
+        check: |_| crate::runner::door::stamp_of_person("person:installer"),
     },
     Row {
         id: "inst-package-service",

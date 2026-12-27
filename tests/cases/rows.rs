@@ -161,7 +161,7 @@ fn case3_language(_: &Install) -> Verdict {
 }
 
 fn check4_stamp(_: &Install) -> Verdict {
-    not_wired("door: no real stamp source, only a fake one")
+    crate::runner::door::stamp_of_person("person:a")
 }
 
 fn check4_no_names(_: &Install) -> Verdict {

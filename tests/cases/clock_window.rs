@@ -92,7 +92,10 @@ impl ClockWindow {
         let source = FakeDescriptionSource::new().with(frontend.clone(), description);
         let (door, clock, sink) = (FakeDoor::new(), FakeClock::new(), FakeActionSink::new());
         let views = FakeViews::new();
-        let blocks = BLOCKS.iter().map(|b| BlockName::parse(b).unwrap()).collect();
+        let blocks = BLOCKS
+            .iter()
+            .map(|b| BlockName::parse(b).unwrap())
+            .collect();
         let draw = RecordingDraw::new(BlincEngine::new(BlincRaster), blocks);
         let parts = Parts {
             descriptions: source,
@@ -110,7 +113,11 @@ impl ClockWindow {
             frozen_copy: None,
         };
         Ok(Self {
-            compositor: Compositor::new(parts, CompositorLimits::standard(), ComposeSettings::standard()),
+            compositor: Compositor::new(
+                parts,
+                CompositorLimits::standard(),
+                ComposeSettings::standard(),
+            ),
             views,
             person,
             frontend,
@@ -122,8 +129,11 @@ impl ClockWindow {
         self.views.show("time-now", time);
         self.views.show("time-style", "mono");
         let view = self.compositor.as_subject(self.person.clone());
-        view.open(OpenWindow::new(self.frontend.clone(), ActorRef(self.person.clone())))
-            .map_err(|e| format!("the window does not open: {:?}", e.code()))?;
+        view.open(OpenWindow::new(
+            self.frontend.clone(),
+            ActorRef(self.person.clone()),
+        ))
+        .map_err(|e| format!("the window does not open: {:?}", e.code()))?;
         let mut target = Target::of_kind(reference("urn:fs:kind:clock"));
         target.frontend = Some(self.frontend.clone());
         let size = Size::new(200, 100, SizeCeiling::new(4096).unwrap()).unwrap();
