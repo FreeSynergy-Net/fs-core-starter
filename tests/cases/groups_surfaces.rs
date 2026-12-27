@@ -33,11 +33,7 @@ pub const ROWS: [Row; 27] = [
     },
     Row {
         id: "surfaces-synonym-names",
-        check: |_: &Install| {
-            not_wired(
-                "synonym catalog in the format reader: a standard name such as createItem resolves to the canonical word and gives the same bytes in all six surfaces (no code yet)",
-            )
-        },
+        check: |_: &Install| crate::runner::synonym_rows::synonym_names(),
     },
     Row {
         id: "surfaces-list-one-item-bytes",

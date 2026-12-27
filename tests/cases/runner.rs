@@ -69,6 +69,8 @@ mod run_fakes;
 mod run_refs;
 #[path = "../support/mod.rs"]
 mod support;
+#[path = "synonym_rows.rs"]
+mod synonym_rows;
 
 use rows::{ROWS, Row, Verdict};
 
