@@ -25,11 +25,11 @@ pub const ROWS: [Row; 8] = [
     },
     Row {
         id: "files-name-linux-keeps-both-forms",
-        check: |_: &Install| crate::runner::files_tree::name_linux_keeps_both_forms(),
+        check: |_: &Install| crate::runner::files_tree_linux::name_linux_keeps_both_forms(),
     },
     Row {
         id: "files-name-collision-linux",
-        check: |_: &Install| crate::runner::files_tree::name_collision_linux(),
+        check: |_: &Install| crate::runner::files_tree_linux::name_collision_linux(),
     },
     Row {
         id: "files-delete-directory-to-trash",
@@ -37,10 +37,10 @@ pub const ROWS: [Row; 8] = [
     },
     Row {
         id: "files-link-dangling",
-        check: |_: &Install| crate::runner::files_host::link_dangling(),
+        check: |_: &Install| crate::runner::files_links::link_dangling(),
     },
     Row {
         id: "files-view-all-pictures-sees",
-        check: |_: &Install| crate::runner::files_host::view_all_pictures(),
+        check: |_: &Install| crate::runner::files_links::view_all_pictures(),
     },
 ];

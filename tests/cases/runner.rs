@@ -13,8 +13,16 @@ mod context_refs;
 mod door;
 #[path = "files_host.rs"]
 mod files_host;
+#[path = "files_links.rs"]
+mod files_links;
+#[path = "files_rig.rs"]
+mod files_rig;
 #[path = "files_tree.rs"]
 mod files_tree;
+#[path = "files_tree_linux.rs"]
+mod files_tree_linux;
+#[path = "files_tree_rig.rs"]
+mod files_tree_rig;
 #[path = "groups_clock.rs"]
 mod groups_clock;
 #[path = "groups_decisions.rs"]
