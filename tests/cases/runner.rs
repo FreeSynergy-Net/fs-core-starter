@@ -53,6 +53,10 @@ mod listing;
 mod lists;
 #[path = "lists_mcp.rs"]
 mod lists_mcp;
+#[path = "menu_window.rs"]
+mod menu_window;
+#[path = "menu_window_text.rs"]
+mod menu_window_text;
 #[path = "names.rs"]
 mod names;
 #[path = "notations.rs"]

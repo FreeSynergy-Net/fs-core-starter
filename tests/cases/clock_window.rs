@@ -7,8 +7,9 @@
 
 use fs_core_compositor::compose::ComposeSettings;
 use fs_core_compositor::description::{KnownBlocks, Name, ReadLimits, read_description};
-use fs_core_compositor::windows::{Compositor, CompositorLimits, Connection, Parts, PortSet, Views};
-use fs_core_compositor_sources::Caller;
+use fs_core_compositor::windows::{
+    Compositor, CompositorLimits, Connection, Parts, PortSet, Views,
+};
 use fs_core_compositor_contract::{
     ActorRef, Engine, FrontendRef, LookRef, OpenWindow, Picture, Size, SizeCeiling, Target,
 };
@@ -16,9 +17,10 @@ use fs_core_compositor_kit::{
     FakeActionSink, FakeClock, FakeDescriptionSource, FakeDoor, FakeModuleLink, FakeNonceSource,
     RecordingDraw, SharedLink,
 };
+use fs_core_compositor_sources::Caller;
 use fs_core_engine_contract::{BlockName, ConnectionAudience};
-use fs_core_value::{PartyKind, PersonRef, Reference};
 use fs_core_registry::live::Owner;
+use fs_core_value::{PartyKind, PersonRef, Reference};
 use fs_engine_blinc::{BlincEngine, BlincRaster};
 use fs_module_clock_window::{Instant, LanguageClockViews};
 use std::sync::Arc;
@@ -106,7 +108,11 @@ impl ClockWindow {
         let frontend = FrontendRef(reference("urn:fs:frontend:clock:1"));
         let source = FakeDescriptionSource::new().with(frontend.clone(), description);
         let (door, clock, sink) = (FakeDoor::new(), FakeClock::new(), FakeActionSink::new());
-        let views = SharedViews(Arc::new(LanguageClockViews::new(Owner::new("fs-object-host"), None, || 0)));
+        let views = SharedViews(Arc::new(LanguageClockViews::new(
+            Owner::new("fs-object-host"),
+            None,
+            || 0,
+        )));
         let blocks = BLOCKS
             .iter()
             .map(|b| BlockName::parse(b).unwrap())
@@ -141,7 +147,10 @@ impl ClockWindow {
 
     /// Shows `time` in the clock view and renders the window at 200 by 100.
     pub fn render(&self, time: &str) -> Result<Picture, String> {
-        self.views.0.set_instant(Instant { time: time.to_owned(), day: "Monday".to_owned() });
+        self.views.0.set_instant(Instant {
+            time: time.to_owned(),
+            day: "Monday".to_owned(),
+        });
         let view = self.compositor.as_subject(self.person.clone());
         view.open(OpenWindow::new(
             self.frontend.clone(),
