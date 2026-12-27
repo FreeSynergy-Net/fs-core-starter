@@ -11,6 +11,14 @@ mod compile_fail;
 mod context_refs;
 #[path = "decision_rows.rs"]
 mod decision_rows;
+#[path = "demo_rows.rs"]
+mod demo_rows;
+#[path = "demo_views.rs"]
+mod demo_views;
+#[path = "demo_window.rs"]
+mod demo_window;
+#[path = "demo_window_text.rs"]
+mod demo_window_text;
 #[path = "door.rs"]
 mod door;
 #[path = "files_host.rs"]
@@ -152,7 +160,7 @@ pub fn main() {
     platform_os_rows::probe_and_exit();
     let request = request();
     let install = install::Install::find();
-    let groups: [&[Row]; 11] = [
+    let groups: [&[Row]; 12] = [
         &ROWS,
         &groups_install::ROWS,
         &groups_clock::ROWS,
@@ -164,6 +172,7 @@ pub fn main() {
         &groups_files::ROWS,
         &groups_decisions::ROWS,
         &listing::ROWS,
+        &demo_rows::ROWS,
     ];
     let verdicts: Vec<(&str, Verdict)> = groups
         .into_iter()
