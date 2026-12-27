@@ -7,7 +7,7 @@
 //! Pattern: Table of rows - one function per row, listed in `ROWS`.
 
 use crate::runner::install::Install;
-use crate::runner::rows::{Row, not_wired};
+use crate::runner::rows::Row;
 
 /// The rows of the group.
 pub const ROWS: [Row; 7] = [
