@@ -49,35 +49,19 @@ pub const ROWS: [Row; 26] = [
     },
     Row {
         id: "surfaces-list-one-item-bytes",
-        check: |_: &Install| {
-            not_wired(
-                "one list parameter with one item gives the same bytes in the command line, markdown link, `<fs-object>` and program file (needs fs-core-command 0.2.0 and the list readers of the format crates)",
-            )
-        },
+        check: |_: &Install| crate::runner::lists::one_item_bytes(),
     },
     Row {
         id: "surfaces-list-order-kept",
-        check: |_: &Install| {
-            not_wired(
-                "the same items in two orders give two byte strings in every notation (needs fs-core-command 0.2.0)",
-            )
-        },
+        check: |_: &Install| crate::runner::lists::order_kept(),
     },
     Row {
         id: "surfaces-list-empty-vs-absent",
-        check: |_: &Install| {
-            not_wired(
-                "`programs.item=`, `programs = []` and `[]` give the empty list and differ from no parameter; an empty item and the empty occurrence next to items are refused in every notation (needs fs-core-command 0.2.0)",
-            )
-        },
+        check: |_: &Install| crate::runner::lists::empty_vs_absent(),
     },
     Row {
         id: "surfaces-list-limits",
-        check: |_: &Install| {
-            not_wired(
-                "an over-limit list (items, item bytes, total, whole command) is refused with the Command's code in every notation, never truncated; a list that fits the Command but not the link is refused in the text notation with a named code (needs fs-core-command 0.2.0)",
-            )
-        },
+        check: |_: &Install| crate::runner::lists::limits(),
     },
     Row {
         id: "surfaces-list-workflow-step",
@@ -97,11 +81,7 @@ pub const ROWS: [Row; 26] = [
     },
     Row {
         id: "surfaces-list-kind-mixed",
-        check: |_: &Install| {
-            not_wired(
-                "a name given as a text and as a list is refused in every notation (needs fs-core-command 0.2.0)",
-            )
-        },
+        check: |_: &Install| crate::runner::lists::kind_mixed(),
     },
     Row {
         id: "surfaces-list-stamp-vector",
@@ -113,11 +93,7 @@ pub const ROWS: [Row; 26] = [
     },
     Row {
         id: "surfaces-list-one-write-form",
-        check: |_: &Install| {
-            not_wired(
-                "one canonical write form per notation: text to Command to text is stable (needs fs-core-command 0.2.0)",
-            )
-        },
+        check: |_: &Install| crate::runner::lists::one_write_form(),
     },
     Row {
         id: "surfaces-list-one-cap",
