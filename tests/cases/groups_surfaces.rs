@@ -105,19 +105,11 @@ pub const ROWS: [Row; 27] = [
     },
     Row {
         id: "surfaces-context-ref-unresolved-refused",
-        check: |_: &Install| {
-            not_wired(
-                "a reference to a missing input or answer field makes the run refuse with `unresolved-reference` naming step and field, never an empty text (needs the workflow run)",
-            )
-        },
+        check: |_: &Install| crate::runner::run_refs::unresolved_refused(),
     },
     Row {
         id: "surfaces-context-ref-secret-refused",
-        check: |_: &Install| {
-            not_wired(
-                "an answer field that holds a Secret never resolves into plain Command text: `secret-in-reference` unless the target parameter takes a secret through the secret port (needs the workflow run)",
-            )
-        },
+        check: |_: &Install| crate::runner::run_refs::secret_refused(),
     },
     Row {
         id: "surfaces-context-ref-name-rule-both-ways",
@@ -133,11 +125,7 @@ pub const ROWS: [Row; 27] = [
     },
     Row {
         id: "surfaces-context-ref-subject-resolves",
-        check: |_: &Install| {
-            not_wired(
-                "workflow run (owner C9): `.subject` resolves to the object id text of the subject of the run (needs the workflow run)",
-            )
-        },
+        check: |_: &Install| crate::runner::run_refs::subject_resolves(),
     },
     Row {
         id: "surfaces-context-ref-only-in-value",

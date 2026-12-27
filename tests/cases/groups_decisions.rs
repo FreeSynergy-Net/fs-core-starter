@@ -10,11 +10,7 @@ use crate::runner::rows::{Row, not_wired};
 pub const ROWS: [Row; 10] = [
     Row {
         id: "decision-only-declared-operators-steer",
-        check: |_: &Install| {
-            not_wired(
-                "a `switch` that names a word whose sheet does not declare an outcome is refused when the plan is read with `not-an-operator`, so an ordinary output `yes` never steers a run (needs the workflow plan check and the sheet declaration)",
-            )
-        },
+        check: |_: &Install| crate::runner::run_refs::only_declared_operators_steer(),
     },
     Row {
         id: "decision-operator-call-reads-outcome",
@@ -66,11 +62,7 @@ pub const ROWS: [Row; 10] = [
     },
     Row {
         id: "decision-switch-is-total",
-        check: |_: &Install| {
-            not_wired(
-                "a switch over an outcome names a step for each of the four kinds or one explicit `otherwise`; a workflow with a missing kind is refused when it loads with `switch-incomplete`, never a fall-through at run time (needs the workflow plan check)",
-            )
-        },
+        check: |_: &Install| crate::runner::run_refs::switch_is_total(),
     },
     Row {
         id: "decision-notyet-is-bounded",
