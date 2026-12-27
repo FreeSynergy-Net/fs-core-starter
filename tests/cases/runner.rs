@@ -1,6 +1,8 @@
 //! The runner of the case table (unix only; `tests/cases.rs` starts it).
 #[path = "cfg_scan.rs"]
 mod cfg_scan;
+#[path = "compile_fail.rs"]
+mod compile_fail;
 #[path = "groups_clock.rs"]
 mod groups_clock;
 #[path = "groups_decisions.rs"]
