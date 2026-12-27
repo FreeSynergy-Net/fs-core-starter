@@ -91,9 +91,8 @@ pub fn case3_language() -> Verdict {
         return Verdict::Red(why);
     }
     let mut title = Translated::new();
-    let (en, de) = match (Language::parse("en"), Language::parse("de")) {
-        (Ok(en), Ok(de)) => (en, de),
-        _ => return red("a tag did not parse".to_owned()),
+    let (Ok(en), Ok(de)) = (Language::parse("en"), Language::parse("de")) else {
+        return red("a tag did not parse".to_owned());
     };
     if title.insert(en, "Clock".to_owned()).is_err()
         || title.insert(de.clone(), "Uhr".to_owned()).is_err()

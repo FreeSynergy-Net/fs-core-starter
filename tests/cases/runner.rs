@@ -11,6 +11,8 @@ mod compile_fail;
 mod context_refs;
 #[path = "door.rs"]
 mod door;
+#[path = "files_host.rs"]
+mod files_host;
 #[path = "groups_clock.rs"]
 mod groups_clock;
 #[path = "groups_decisions.rs"]

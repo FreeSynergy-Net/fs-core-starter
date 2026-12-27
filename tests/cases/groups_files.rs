@@ -13,11 +13,7 @@ use crate::runner::rows::{Row, not_wired};
 pub const ROWS: [Row; 7] = [
     Row {
         id: "files-create-in-root",
-        check: |_: &Install| {
-            not_wired(
-                "files module and object host: a file is created in the root folder of the person, with its bytes behind the storage seam and size, digest and media type measured by the host",
-            )
-        },
+        check: |_: &Install| crate::runner::files_host::create_in_root(),
     },
     Row {
         id: "files-move-into-folder",
@@ -53,18 +49,10 @@ pub const ROWS: [Row; 7] = [
     },
     Row {
         id: "files-link-dangling",
-        check: |_: &Install| {
-            not_wired(
-                "object host: a link to a target that does not exist is allowed and says it is dangling; a link never gives sight of its target",
-            )
-        },
+        check: |_: &Install| crate::runner::files_host::link_dangling(),
     },
     Row {
         id: "files-view-all-pictures-sees",
-        check: |_: &Install| {
-            not_wired(
-                "object host and door: the view `All pictures` returns only the pictures the asker may see, and its count does not reveal hidden ones",
-            )
-        },
+        check: |_: &Install| crate::runner::files_host::view_all_pictures(),
     },
 ];

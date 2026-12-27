@@ -1,5 +1,5 @@
 //! Group `rec-`: a module with records. The module host's reading of its folder and its forms file run for real (the host's reader is a
-//! dependency of the starter); create and list run against the real object host behind the real door parts (tests/cases/records_host.rs).
+//! dependency of the starter); create and list run against the real object host behind the real door parts (`tests/cases/records_host.rs`).
 //!
 //! Pattern: Table of rows - one function per row, listed in `ROWS`.
 
