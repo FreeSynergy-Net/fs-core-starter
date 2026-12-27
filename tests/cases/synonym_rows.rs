@@ -1,7 +1,7 @@
 //! The row of the standards' names: a name of a standard (`createItem`, any case) gives the canonical word and the same bytes in every surface.
 //!
 //! The command line, the markdown link and the `<fs-object>` read the word through the target text; the workflow step through its call text;
-//! the MCP call names a tool, which is a listed word. The program file has no command word of its own to name.
+//! the MCP call reads the tool name through the catalog (the exact spelling of a listed word wins). The program file has no command word of its own to name.
 //!
 //! Pattern: Table of rows - one function per row, helpers shared with `lists.rs` and `lists_mcp.rs`.
 
@@ -58,26 +58,14 @@ pub fn synonym_names() -> Verdict {
             ));
         }
     }
-    let mut missing = Vec::new();
-    match mcp_create("tasks-create") {
-        Ok(bytes) if bytes == canonical => {}
-        other => {
-            return red(format!(
-                "the MCP call of the canonical word is wrong: {other:?}"
-            ));
+    for tool in ["tasks-create", "tasks-createItem", "tasks-CREATEITEM"] {
+        match mcp_create(tool) {
+            Ok(bytes) if bytes == canonical => {}
+            Ok(_) => return red(format!("the MCP call `{tool}` gives other bytes")),
+            Err(why) => return red(format!("the MCP call `{tool}` was refused: {why}")),
         }
     }
-    if mcp_create("tasks-createItem").is_err() {
-        missing.push("the MCP call (a tool name is a listed word and takes no standard's name)");
-    }
-    if missing.is_empty() {
-        green(
-            "createItem, in any case, gives the canonical word and the same bytes in the command line, the markdown link, the `<fs-object>`, the workflow step and the MCP call",
-        )
-    } else {
-        red(format!(
-            "PARTLY wired: createItem gives the canonical word and the same bytes in the command line, the markdown link, the `<fs-object>` and the workflow step; not in {}; the program file names no command word",
-            missing.join(", ")
-        ))
-    }
+    green(
+        "createItem, in any case, gives the canonical word and the same bytes in the command line, the markdown link, the `<fs-object>`, the workflow step and the MCP call; the program file names no command word",
+    )
 }
