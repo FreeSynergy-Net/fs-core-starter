@@ -41,10 +41,14 @@ mod language_rows;
 mod listing;
 #[path = "lists.rs"]
 mod lists;
+#[path = "lists_mcp.rs"]
+mod lists_mcp;
 #[path = "names.rs"]
 mod names;
 #[path = "notations.rs"]
 mod notations;
+#[path = "platform_scan.rs"]
+mod platform_scan;
 #[path = "records_host.rs"]
 mod records_host;
 #[path = "rows.rs"]

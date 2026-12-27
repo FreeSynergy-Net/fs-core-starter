@@ -25,11 +25,11 @@ pub const ROWS: [Row; 27] = [
     },
     Row {
         id: "surfaces-workflow-step",
-        check: |_: &Install| crate::runner::lists::workflow_step(),
+        check: |_: &Install| crate::runner::lists_mcp::workflow_step(),
     },
     Row {
         id: "surfaces-mcp-call",
-        check: |_: &Install| crate::runner::lists::mcp_call(),
+        check: |_: &Install| crate::runner::lists_mcp::mcp_call(),
     },
     Row {
         id: "surfaces-synonym-names",
@@ -57,11 +57,11 @@ pub const ROWS: [Row; 27] = [
     },
     Row {
         id: "surfaces-list-workflow-step",
-        check: |_: &Install| crate::runner::lists::list_workflow_step(),
+        check: |_: &Install| crate::runner::lists_mcp::list_workflow_step(),
     },
     Row {
         id: "surfaces-list-mcp-call",
-        check: |_: &Install| crate::runner::lists::list_mcp_call(),
+        check: |_: &Install| crate::runner::lists_mcp::list_mcp_call(),
     },
     Row {
         id: "surfaces-list-kind-mixed",
