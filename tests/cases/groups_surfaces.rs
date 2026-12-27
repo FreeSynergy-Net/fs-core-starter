@@ -97,19 +97,11 @@ pub const ROWS: [Row; 26] = [
     },
     Row {
         id: "surfaces-list-one-cap",
-        check: |_: &Install| {
-            not_wired(
-                "the largest legal command, stamped, passes connector and door; one byte more is refused by encode (needs fs-core-command 0.2.0 and the door)",
-            )
-        },
+        check: |_: &Install| crate::runner::caps::one_cap(),
     },
     Row {
         id: "surfaces-list-old-client",
-        check: |_: &Install| {
-            not_wired(
-                "a 0.1 client talking to a 0.2 door gets the one equal refusal for an unknown version tag, never a parse panic (needs the connector side)",
-            )
-        },
+        check: |_: &Install| crate::runner::caps::old_client(),
     },
     Row {
         id: "surfaces-context-ref-typed",

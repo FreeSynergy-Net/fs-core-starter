@@ -1,4 +1,6 @@
 //! The runner of the case table (unix only; `tests/cases.rs` starts it).
+#[path = "caps.rs"]
+mod caps;
 #[path = "cfg_scan.rs"]
 mod cfg_scan;
 #[path = "clock_window.rs"]
