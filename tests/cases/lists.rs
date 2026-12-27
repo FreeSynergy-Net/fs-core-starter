@@ -242,10 +242,8 @@ fn mcp_tools() -> Result<fs_core_format_mcp::Tools, String> {
             fs_core_value::CommandWord::parse(word).map_err(|why| format!("{why:?}"))?,
         ))
     };
-    Ok(fs_core_format_mcp::Tools::new(vec![
-        word("tasks", "sync")?,
-        word("tasks", "new-task")?,
-    ]))
+    fs_core_format_mcp::Tools::new(vec![word("tasks", "sync")?, word("tasks", "new-task")?])
+        .map_err(|why| format!("{why:?}"))
 }
 
 /// The bytes of an MCP tool call, or why it was refused.
