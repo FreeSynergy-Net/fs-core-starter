@@ -10,7 +10,7 @@ use crate::runner::notations;
 use crate::runner::rows::{Row, not_wired};
 
 /// The rows of the group.
-pub const ROWS: [Row; 26] = [
+pub const ROWS: [Row; 27] = [
     Row {
         id: "surfaces-command-line-program-file",
         check: crate::runner::rows::case5_same_bytes,
@@ -145,9 +145,13 @@ pub const ROWS: [Row; 26] = [
     },
     Row {
         id: "surfaces-context-ref-subject-text",
+        check: |_: &Install| crate::runner::context_refs::subject_text(),
+    },
+    Row {
+        id: "surfaces-context-ref-subject-resolves",
         check: |_: &Install| {
             not_wired(
-                "`.subject` resolves to the object id text and `.subject.<field>` is refused, never read (needs the value crate and the workflow run)",
+                "workflow run (owner C9): `.subject` resolves to the object id text of the subject of the run (needs the workflow run)",
             )
         },
     },
@@ -157,10 +161,6 @@ pub const ROWS: [Row; 26] = [
     },
     Row {
         id: "surfaces-context-ref-one-spelling",
-        check: |_: &Install| {
-            not_wired(
-                "`parse(text(r)) == r`, every accepted text is its own canonical form, and the bytes round trip with the golden vectors (needs the value crate 0.2.0)",
-            )
-        },
+        check: |_: &Install| crate::runner::context_refs::one_spelling(),
     },
 ];

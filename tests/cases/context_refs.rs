@@ -128,3 +128,76 @@ pub fn only_in_value() -> Verdict {
         )),
     }
 }
+
+/// `.subject` is the one root without a field path: `.subject.<anything>` is refused, never read. (Resolving `.subject` to the object id text is the
+/// run's job and stays its own row.)
+pub fn subject_text() -> Verdict {
+    match ContextRef::parse(".subject") {
+        Ok(ContextRef::Subject) => {}
+        other => return red(format!("`.subject` was not read as the subject: {other:?}")),
+    }
+    for text in [".subject.title", ".subject.a.b", ".subject."] {
+        if let Ok(read) = ContextRef::parse(text) {
+            return red(format!("`{text}` was read as {read:?}, not refused"));
+        }
+    }
+    green(
+        "`.subject` is the subject without a field path, `.subject.<field>` is refused by the value, never read",
+    )
+}
+
+/// The golden vectors: text and canonical bytes of the three kinds (the same bytes as the value crate's own golden test, written here once more as
+/// the starter's wire proof).
+const GOLDEN: [(&str, &[u8]); 3] = [
+    (".subject", &[0]),
+    (".input.ab", &[1, 0, 0, 0, 2, b'a', b'b']),
+    (
+        ".step.s.x.yz",
+        &[
+            2, 0, 0, 0, 1, b's', 2, 0, 0, 0, 1, b'x', 0, 0, 0, 2, b'y', b'z',
+        ],
+    ),
+];
+
+/// Texts that are not the canonical spelling: each is refused, none is cleaned up into a reference.
+const NOT_CANONICAL: [&str; 9] = [
+    "",
+    "subject",
+    ".Subject",
+    ".input.Title",
+    " .input.title",
+    ".input.title ",
+    ".input.title.x",
+    ".step.first",
+    ".input.a_b",
+];
+
+/// `parse(text(r)) == r`, an accepted text is its own canonical form, and the bytes round trip with the golden vectors.
+pub fn one_spelling() -> Verdict {
+    for (text, golden) in GOLDEN {
+        let Ok(reference) = ContextRef::parse(text) else {
+            return red(format!("the golden text `{text}` was refused"));
+        };
+        if reference.text() != text
+            || ContextRef::parse(&reference.text()).as_ref() != Ok(&reference)
+        {
+            return red(format!("`{text}` is not its own canonical form"));
+        }
+        if reference.to_bytes() != golden {
+            return red(format!(
+                "the bytes of `{text}` differ from the golden vector"
+            ));
+        }
+        if ContextRef::from_bytes(golden).as_ref() != Ok(&reference) {
+            return red(format!("the golden bytes of `{text}` did not read back"));
+        }
+    }
+    for text in NOT_CANONICAL {
+        if let Ok(read) = ContextRef::parse(text) {
+            return red(format!("`{text}` was accepted as {read:?}"));
+        }
+    }
+    green(
+        "parse(text(r)) == r for the three kinds, an accepted text is its own canonical form, the golden bytes match and read back, nine non-canonical texts are refused",
+    )
+}
