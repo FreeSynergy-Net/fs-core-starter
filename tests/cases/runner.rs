@@ -29,6 +29,8 @@ mod listing;
 mod names;
 #[path = "notations.rs"]
 mod notations;
+#[path = "platform_os_rows.rs"]
+mod platform_os_rows;
 #[path = "rows.rs"]
 mod rows;
 #[path = "../support/mod.rs"]
