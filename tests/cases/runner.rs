@@ -3,6 +3,8 @@
 mod cfg_scan;
 #[path = "clock_window.rs"]
 mod clock_window;
+#[path = "compile_fail.rs"]
+mod compile_fail;
 #[path = "door.rs"]
 mod door;
 #[path = "groups_clock.rs"]

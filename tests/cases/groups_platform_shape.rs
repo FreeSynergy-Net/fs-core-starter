@@ -4,63 +4,46 @@
 //!
 //! Pattern: Table of rows - one function per row, listed in `ROWS`.
 
-use crate::runner::rows::{Row, not_wired};
+use crate::runner::rows::{Row, Verdict, not_wired};
 
 /// The rows of the group.
 pub const ROWS: [Row; 15] = [
     Row {
         id: "platform-sealed-peer",
-        check: |_| {
-            not_wired(
-                "an outside crate implementing the `peer` part does not compile (compile-fail row, all nodes)",
-            )
-        },
+        check: |_| crate::runner::compile_fail::sealed("PeerPart"),
     },
     Row {
         id: "platform-sealed-trusted-path",
-        check: |_| {
-            not_wired(
-                "an outside crate implementing the `trusted_path` part does not compile (compile-fail row, all nodes)",
-            )
-        },
+        check: |_| crate::runner::compile_fail::sealed("TrustedPathPart"),
     },
     Row {
         id: "platform-sealed-trusted-program",
-        check: |_| {
-            not_wired(
-                "an outside crate implementing the `trusted_program` part does not compile (compile-fail row, all nodes)",
-            )
-        },
+        check: |_| crate::runner::compile_fail::sealed("TrustedProgramPart"),
     },
     Row {
         id: "platform-sealed-process-image",
-        check: |_| {
-            not_wired(
-                "an outside crate implementing the `process_image` part does not compile (compile-fail row, all nodes)",
-            )
-        },
+        check: |_| crate::runner::compile_fail::sealed("ProcessImagePart"),
     },
     Row {
         id: "platform-sealed-key-file",
-        check: |_| {
-            not_wired(
-                "an outside crate implementing the `key_file` part does not compile (compile-fail row, all nodes)",
-            )
-        },
+        check: |_| crate::runner::compile_fail::sealed("KeyFilePart"),
     },
     Row {
         id: "platform-sealed-private-folder",
-        check: |_| {
-            not_wired(
-                "an outside crate implementing the `private_folder` part does not compile (compile-fail row, all nodes)",
-            )
-        },
+        check: |_| crate::runner::compile_fail::sealed("PrivateFolderPart"),
     },
     Row {
         id: "platform-sealed-file-handle",
         check: |_| {
-            not_wired(
-                "an outside crate implementing the `file_handle` part does not compile, and `reopen_for_read` takes only the judged handle type (compile-fail row, all nodes)",
+            let sealed = crate::runner::compile_fail::sealed("FileHandlePart");
+            if matches!(sealed, Verdict::Red(_)) {
+                return sealed;
+            }
+            crate::runner::compile_fail::fails_with(
+                "E0308",
+                &[
+                    "pub fn f(part: &dyn fs_core_os::FileHandlePart, raw: &std::fs::File) { let _ = part.reopen_for_read(raw); }\n",
+                ],
             )
         },
     },
