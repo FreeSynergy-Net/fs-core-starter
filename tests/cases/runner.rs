@@ -37,6 +37,10 @@ mod language_rows;
 mod listing;
 #[path = "lists.rs"]
 mod lists;
+#[path = "menu_window.rs"]
+mod menu_window;
+#[path = "menu_window_text.rs"]
+mod menu_window_text;
 #[path = "names.rs"]
 mod names;
 #[path = "notations.rs"]

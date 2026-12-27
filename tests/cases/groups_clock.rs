@@ -11,11 +11,13 @@ use fs_format_fsp::parse_program as parse;
 
 use crate::runner::clock_window::ClockWindow;
 use crate::runner::install::{Install, scratch};
+use crate::runner::menu_window::MenuWindow;
+use crate::runner::menu_window_text::{FALLBACK_BLOCKS, Variant};
 use crate::runner::rows::{Row, Verdict, green, not_wired, red};
 use crate::runner::support::{arguments, program_text};
 
 /// The rows of the group.
-pub const ROWS: [Row; 6] = [
+pub const ROWS: [Row; 10] = [
     Row {
         id: "clock-program-file-bytes",
         check: program_file_bytes,
@@ -39,6 +41,22 @@ pub const ROWS: [Row; 6] = [
     Row {
         id: "clock-language",
         check: |_| crate::runner::language_rows::clock_language(),
+    },
+    Row {
+        id: "clock-menu-open-closed",
+        check: menu_open_closed,
+    },
+    Row {
+        id: "clock-menu-disabled-entry",
+        check: menu_disabled_entry,
+    },
+    Row {
+        id: "clock-status-problem",
+        check: status_problem,
+    },
+    Row {
+        id: "clock-menu-fallback",
+        check: menu_fallback,
     },
 ];
 
@@ -112,5 +130,143 @@ fn clock_live_time(_: &Install) -> Verdict {
     }
     green(
         "a shown time reaches the pixels: same time, same bytes; a new time, new bytes (the views are the language-following adapter of the clock module; the live view of the clock object is the row clock-object)",
+    )
+}
+
+/// The window of a variant, or the row is red with the reason.
+fn window(variant: Variant) -> Result<MenuWindow, Verdict> {
+    MenuWindow::open(variant).map_err(red)
+}
+
+/// A closed menu and an open one render to different bytes; the open submenu exists only while open; Escape closes it again (the same
+/// bytes as before); the shortcut `ctrl-o` hands off the command of its line.
+fn menu_open_closed(_: &Install) -> Verdict {
+    let w = match window(Variant::full()) {
+        Ok(w) => w,
+        Err(red) => return red,
+    };
+    let bare = match window(Variant {
+        menu: false,
+        ..Variant::full()
+    }) {
+        Ok(w) => w.picture(),
+        Err(red) => return red,
+    };
+    let closed = w.picture();
+    if w.labels() != ["File"] {
+        return red(format!(
+            "a closed menu shows {:?}, not only File",
+            w.labels()
+        ));
+    }
+    if let Err(why) = w.press("File") {
+        return red(why);
+    }
+    let open = w.picture();
+    if w.labels() != ["File", "Open", "Delete"] {
+        return red(format!("an open menu shows {:?}", w.labels()));
+    }
+    if open == closed || open == bare || open.is_empty() {
+        return red(
+            "the open menu has the bytes of the closed menu or of a window without a menu"
+                .to_owned(),
+        );
+    }
+    if let Err(why) = w.key("escape") {
+        return red(why);
+    }
+    if w.picture() != closed || w.labels() != ["File"] {
+        return red("Escape did not give the closed menu back".to_owned());
+    }
+    match w.key("ctrl-o") {
+        Ok(fs_core_compositor::windows::InputOutcome::HandedOff(request))
+            if request.command.as_str() == "tasks.open" =>
+        {
+            green(
+                "an open menu has other bytes than the closed one and than a window without a menu; Escape closes it; ctrl-o hands off tasks.open",
+            )
+        }
+        other => red(format!("ctrl-o did not hand off tasks.open: {other:?}")),
+    }
+}
+
+/// An entry whose condition does not hold (`Delete` needs a selected record) renders differently from the same entry enabled.
+fn menu_disabled_entry(_: &Install) -> Verdict {
+    let mut pictures = Vec::new();
+    for needs in [true, false] {
+        let w = match window(Variant {
+            delete_needs_selection: needs,
+            ..Variant::full()
+        }) {
+            Ok(w) => w,
+            Err(red) => return red,
+        };
+        if let Err(why) = w.press("File") {
+            return red(why);
+        }
+        pictures.push(w.picture());
+    }
+    if pictures[0] == pictures[1] {
+        return red("a disabled entry has the bytes of an enabled one".to_owned());
+    }
+    green("a disabled Delete line renders differently from the enabled one")
+}
+
+/// A status line with a problem renders differently from one without.
+fn status_problem(_: &Install) -> Verdict {
+    let mut pictures = Vec::new();
+    for problem in [false, true] {
+        match window(Variant {
+            problem,
+            ..Variant::full()
+        }) {
+            Ok(w) => pictures.push(w.picture()),
+            Err(red) => return red,
+        }
+    }
+    if pictures[0] == pictures[1] {
+        return red("a problem line has the bytes of an information line".to_owned());
+    }
+    green("a status line with a problem renders differently from one without")
+}
+
+/// An engine that lists no `menu-bar` and no `menu-entry`: the compositor falls back to `list` and `item`, which still draw (not a
+/// window without a menu), and the open fallback menu differs from the closed one.
+fn menu_fallback(_: &Install) -> Verdict {
+    let variant = Variant {
+        blocks: &FALLBACK_BLOCKS,
+        ..Variant::full()
+    };
+    let w = match window(variant) {
+        Ok(w) => w,
+        Err(red) => return red,
+    };
+    let bare = match window(Variant {
+        menu: false,
+        ..variant
+    }) {
+        Ok(w) => w.picture(),
+        Err(red) => return red,
+    };
+    let closed = w.picture();
+    if w.labels() != ["File"] {
+        return red(format!(
+            "the fallback shows {:?}, not the line File",
+            w.labels()
+        ));
+    }
+    if closed.is_empty() || closed == bare {
+        return red(
+            "the fallback menu is blank: the bytes equal a window without a menu".to_owned(),
+        );
+    }
+    if let Err(why) = w.press("File") {
+        return red(why);
+    }
+    if w.picture() == closed || w.labels() != ["File", "Open", "Delete"] {
+        return red("the open fallback menu does not differ from the closed one".to_owned());
+    }
+    green(
+        "without menu-bar and menu-entry the fallback list and item draw the menu (not blank, open differs from closed)",
     )
 }
