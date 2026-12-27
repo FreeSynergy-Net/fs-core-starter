@@ -67,10 +67,10 @@ mod records_host;
 mod rows;
 #[path = "run_fakes.rs"]
 mod run_fakes;
-#[path = "start_rows.rs"]
-mod start_rows;
 #[path = "run_refs.rs"]
 mod run_refs;
+#[path = "start_rows.rs"]
+mod start_rows;
 #[path = "../support/mod.rs"]
 mod support;
 #[path = "synonym_rows.rs"]

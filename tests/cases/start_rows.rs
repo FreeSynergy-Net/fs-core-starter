@@ -4,9 +4,7 @@
 
 use std::cell::RefCell;
 
-use fs_core_command::{
-    Command, CommandAnswer, Param, ParamName, Target, WorkflowName,
-};
+use fs_core_command::{Command, CommandAnswer, Param, ParamName, Target, WorkflowName};
 use fs_core_value::{
     BasicValue as _, CheckedName as _, CommandWord, ContextRef, KindName, ModuleName, ObjectId,
     Reference,
@@ -15,8 +13,7 @@ use fs_workflow_act::ActStart;
 use fs_workflow_act_handler::Starter;
 use fs_workflow_runner::{
     ArgumentRow, CommandDeclaration, CommandDeclarations, FlowRow, Link, LogRefused, Origin,
-    PlanRows, RunHeader, RunLog, RunState, Runner, SourceRow, StepRecord, StepRow, Wire,
-    WireError,
+    PlanRows, RunHeader, RunLog, RunState, Runner, SourceRow, StepRecord, StepRow, Wire, WireError,
 };
 use fs_workflow_starter::{RowsUnreadable, RunStarter, WorkflowRows};
 
@@ -69,9 +66,12 @@ impl Origin for Person {
     }
 }
 
+/// A command sent: the word and its text parameters.
+type Sent = (String, Vec<(String, String)>);
+
 #[derive(Default)]
 struct World {
-    sent: RefCell<Vec<(String, Vec<(String, String)>)>>,
+    sent: RefCell<Vec<Sent>>,
     steps: RefCell<Vec<StepRecord>>,
     states: RefCell<Vec<RunState>>,
 }
@@ -164,12 +164,21 @@ pub fn new_task() -> Verdict {
     };
     let sent = world.sent.borrow().clone();
     if run.to_string() != RUN
-        || sent != [("create".to_owned(), vec![("title".to_owned(), "Buy milk".to_owned())])]
+        || sent
+            != [(
+                "create".to_owned(),
+                vec![("title".to_owned(), "Buy milk".to_owned())],
+            )]
     {
         return red(format!("run {run}, sent {sent:?}"));
     }
     if world.states.borrow().last() != Some(&RunState::Done) {
-        return red(format!("the run ended in {:?}", world.states.borrow().last()));
+        return red(format!(
+            "the run ended in {:?}",
+            world.states.borrow().last()
+        ));
     }
-    green("the generic start runs `new-task` from its rows: one call `create` with the title from the input, the run record ends done (ports are fakes; the host and the Tasks module are not behind it yet)")
+    green(
+        "the generic start runs `new-task` from its rows: one call `create` with the title from the input, the run record ends done (ports are fakes; the host and the Tasks module are not behind it yet)",
+    )
 }
