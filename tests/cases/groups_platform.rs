@@ -83,10 +83,10 @@ fn privilege_fedora(_: &Install) -> Verdict {
             ));
         }
     };
-    match node
-        .privilege()
-        .argv_for(&ElevatedCommand::new(&helper, PlanId::from_bytes([7; 16])))
-    {
+    match node.privilege().argv_for(&ElevatedCommand::new(
+        &helper,
+        PlanId::of_plan(b"a plan of the cases"),
+    )) {
         Ok(line)
             if line
                 .first()

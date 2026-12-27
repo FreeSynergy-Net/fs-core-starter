@@ -1,8 +1,7 @@
 //! The rows of the list parameters: the same target text with a list is read by the command line, the markdown link and the `<fs-object>` into
 //! the same `Command` bytes, and what must be refused is refused in each of them.
 //!
-//! The notations that hold a list but are not built (the program file has no parameter site; the workflow step and the MCP call have no
-//! reader yet) are named in the verdict of the rows that list them, so a row with such a clause stays red and says which clause.
+//! The notations that hold a list but are not built (the workflow step: C12; the MCP call: C10; the program file has no parameter site by ruling) are named in the verdict of the rows that list them, so a row with such a clause stays red and says which clause.
 //!
 //! Pattern: Table of rows - one function per row, helpers shared.
 
@@ -86,9 +85,8 @@ pub fn one_item_bytes() -> Verdict {
     if name != "programs" || list.items().len() != 1 {
         return red(format!("the list is not `programs` with one item: {name}"));
     }
-    red(
-        "PARTLY wired, the clause `program file` is open: the command line, the markdown link and the `<fs-object>` give the same bytes for one item; the program file has no parameter site yet"
-            .to_owned(),
+    green(
+        "the command line, the markdown link and the `<fs-object>` give the same bytes for one item, and they decode to a list of one item; the program file has no parameter site by ruling of 27.12.",
     )
 }
 
@@ -130,7 +128,7 @@ pub fn empty_vs_absent() -> Verdict {
         }
     }
     red(
-        "PARTLY wired, the clauses `programs = []` and `[]` (TOML) are open: the empty marker differs from no parameter and an empty item next to items is refused in the command line, the markdown link and the `<fs-object>`"
+        "PARTLY wired, the clauses `programs = []` (TOML, the workflow step: C12) and `[]` (JSON, the MCP call: C10) are open: the empty marker differs from no parameter and an empty item next to items is refused in the command line, the markdown link and the `<fs-object>`"
             .to_owned(),
     )
 }
