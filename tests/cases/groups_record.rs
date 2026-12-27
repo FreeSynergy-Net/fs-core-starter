@@ -1,5 +1,5 @@
 //! Group `rec-`: a module with records. The module host's reading of its folder and its forms file run for real (the host's reader is a
-//! dependency of the starter); create and list over the door are red rows that name the missing parts.
+//! dependency of the starter); create and list run against the real object host behind the real door parts (tests/cases/records_host.rs).
 //!
 //! Pattern: Table of rows - one function per row, listed in `ROWS`.
 
@@ -7,7 +7,7 @@ use fs_core_module::installed::Installed;
 use fs_core_value::{CheckedName as _, ModuleName};
 
 use crate::runner::install::{Install, module_with, scratch};
-use crate::runner::rows::{Row, Verdict, green, not_wired, red};
+use crate::runner::rows::{Row, Verdict, green, red};
 
 const FORMS: &str = "[[form]]\nname = \"entry-edit\"\nversion = \"0.1.0\"\n";
 
@@ -15,11 +15,11 @@ const FORMS: &str = "[[form]]\nname = \"entry-edit\"\nversion = \"0.1.0\"\n";
 pub const ROWS: [Row; 4] = [
     Row {
         id: "rec-create",
-        check: |_| not_wired("object host serve + door: create a record"),
+        check: |_| crate::runner::records_host::create(),
     },
     Row {
         id: "rec-list",
-        check: |_| not_wired("object host serve + door: list the records"),
+        check: |_| crate::runner::records_host::list(),
     },
     Row {
         id: "rec-module-read",

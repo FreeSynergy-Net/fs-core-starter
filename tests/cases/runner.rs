@@ -37,6 +37,8 @@ mod lists;
 mod names;
 #[path = "notations.rs"]
 mod notations;
+#[path = "records_host.rs"]
+mod records_host;
 #[path = "rows.rs"]
 mod rows;
 #[path = "../support/mod.rs"]
