@@ -1,0 +1,196 @@
+//! The rows of the list parameters: the same target text with a list is read by the command line, the markdown link and the `<fs-object>` into
+//! the same `Command` bytes, and what must be refused is refused in each of them.
+//!
+//! The notations that hold a list but are not built (the program file has no parameter site; the workflow step and the MCP call have no
+//! reader yet) are named in the verdict of the rows that list them, so a row with such a clause stays red and says which clause.
+//!
+//! Pattern: Table of rows - one function per row, helpers shared.
+
+use std::ffi::OsStr;
+
+use fs_core_command::{Command, Mode, Param, decode, encode};
+use fs_core_format_target::{parse, render};
+use fs_core_starter::Request;
+
+use crate::runner::notations::{html_command, markdown_command};
+use crate::runner::rows::{Verdict, green, red};
+use crate::runner::support::arguments;
+
+/// The text notations that exist: the command line, the markdown link and the `<fs-object>`.
+const NOTATIONS: [&str; 3] = ["command line", "markdown", "html"];
+
+/// What each text notation makes of one target text (an act): the bytes, or the reason it refused.
+fn read_all(text: &str) -> [Result<Vec<u8>, String>; 3] {
+    let line = Request::parse(OsStr::new("fs-core-starter"), &arguments(&["--act", text]))
+        .map_err(|why| format!("{why:?}"))
+        .and_then(|request| encode(request.command()).map_err(|why| format!("{why:?}")));
+    let bytes = |command: Result<Command, String>| {
+        command.and_then(|command| encode(&command).map_err(|why| format!("{why:?}")))
+    };
+    [
+        line,
+        bytes(markdown_command(text, Mode::Act)),
+        bytes(html_command(text, Mode::Act)),
+    ]
+}
+
+/// The bytes of a text that every notation must read, all equal; or the red verdict.
+fn same(text: &str) -> Result<Vec<u8>, Verdict> {
+    let [line, markdown, html] = read_all(text);
+    let line = line.map_err(|why| red(format!("command line refused `{text}`: {why}")))?;
+    for (name, other) in [("markdown", markdown), ("html", html)] {
+        match other {
+            Ok(bytes) if bytes == line => {}
+            Ok(_) => return Err(red(format!("{name} gives other bytes for `{text}`"))),
+            Err(why) => return Err(red(format!("{name} refused `{text}`: {why}"))),
+        }
+    }
+    Ok(line)
+}
+
+/// A text that every notation must refuse: the reasons, or the red verdict naming the notation that took it.
+fn refused(text: &str) -> Result<Vec<String>, Verdict> {
+    let all = read_all(text);
+    let mut reasons = Vec::new();
+    for (name, one) in NOTATIONS.iter().zip(all) {
+        match one {
+            Ok(_) => return Err(red(format!("{name} took `{text}`"))),
+            Err(why) => reasons.push(why),
+        }
+    }
+    Ok(reasons)
+}
+
+fn params_of(bytes: &[u8]) -> Result<Vec<(String, Param)>, Verdict> {
+    let command = decode(bytes).map_err(|why| red(format!("the bytes do not decode: {why:?}")))?;
+    Ok(command
+        .params()
+        .iter()
+        .map(|(name, value)| (name.as_str().to_owned(), value.clone()))
+        .collect())
+}
+
+/// One item: the three text notations give the same bytes and they decode to a list of one item. The program file has no parameter site.
+pub fn one_item_bytes() -> Verdict {
+    let bytes = match same("fs:tasks.sync?programs.item=a") {
+        Ok(bytes) => bytes,
+        Err(red) => return red,
+    };
+    let params = match params_of(&bytes) {
+        Ok(params) => params,
+        Err(red) => return red,
+    };
+    let [(name, Param::List(list))] = params.as_slice() else {
+        return red("the bytes do not hold one list parameter".to_owned());
+    };
+    if name != "programs" || list.items().len() != 1 {
+        return red(format!("the list is not `programs` with one item: {name}"));
+    }
+    red(
+        "PARTLY wired, the clause `program file` is open: the command line, the markdown link and the `<fs-object>` give the same bytes for one item; the program file has no parameter site yet"
+            .to_owned(),
+    )
+}
+
+/// Two orders are two values in every text notation, and one order is the same twice.
+pub fn order_kept() -> Verdict {
+    let one = same("fs:tasks.sync?p.item=a&p.item=b");
+    let again = same("fs:tasks.sync?p.item=a&p.item=b");
+    let two = same("fs:tasks.sync?p.item=b&p.item=a");
+    match (one, again, two) {
+        (Ok(one), Ok(again), Ok(two)) if one == again && one != two => green(
+            "command line, markdown and html: the items a,b and b,a give two byte strings, and each order gives the same bytes twice",
+        ),
+        (Ok(_), Ok(_), Ok(_)) => {
+            red("the two orders gave the same bytes, or one order two byte strings".to_owned())
+        }
+        (Err(red), _, _) | (_, Err(red), _) | (_, _, Err(red)) => red,
+    }
+}
+
+/// The empty list is one empty marker, differs from no parameter, and an empty item next to items is refused. The TOML forms are open.
+pub fn empty_vs_absent() -> Verdict {
+    let empty = match same("fs:tasks.sync?programs.item=") {
+        Ok(bytes) => bytes,
+        Err(red) => return red,
+    };
+    let absent = match same("fs:tasks.sync") {
+        Ok(bytes) => bytes,
+        Err(red) => return red,
+    };
+    if empty == absent {
+        return red("the empty list gives the bytes of no parameter".to_owned());
+    }
+    for text in [
+        "fs:tasks.sync?p.item=a&p.item=",
+        "fs:tasks.sync?p.item=&p.item=a",
+    ] {
+        if let Err(red) = refused(text) {
+            return red;
+        }
+    }
+    red(
+        "PARTLY wired, the clauses `programs = []` and `[]` (TOML) are open: the empty marker differs from no parameter and an empty item next to items is refused in the command line, the markdown link and the `<fs-object>`"
+            .to_owned(),
+    )
+}
+
+/// An over-limit list is refused and never cut; a list that fits the Command but not the link is refused in the text notations.
+pub fn limits() -> Verdict {
+    let many = (0..300)
+        .map(|n| format!("p.item={n}"))
+        .collect::<Vec<_>>()
+        .join("&");
+    let long = format!("p.item={}", "x".repeat(300));
+    let wide = (0..100)
+        .map(|n| format!("p.item={n:030}"))
+        .collect::<Vec<_>>()
+        .join("&");
+    for (what, text) in [
+        ("300 items", many),
+        ("an item of 300 bytes", long),
+        ("100 items of 30 bytes", wide),
+    ] {
+        if let Err(red) = refused(&format!("fs:tasks.sync?{text}")) {
+            return red;
+        }
+        let _ = what;
+    }
+    green(
+        "command line, markdown and html refuse a list of 300 items, an item of 300 bytes and 100 items of 30 bytes (fits the Command, not the 2 KiB text); none is cut",
+    )
+}
+
+/// A name given as a text and as a list is refused, in either order.
+pub fn kind_mixed() -> Verdict {
+    for text in ["fs:tasks.sync?p=a&p.item=b", "fs:tasks.sync?p.item=b&p=a"] {
+        if let Err(red) = refused(text) {
+            return red;
+        }
+    }
+    green(
+        "command line, markdown and html refuse a name given as a text and as a list, in both orders",
+    )
+}
+
+/// Text to Command to text is stable: the target text of a list is written back as it was read.
+pub fn one_write_form() -> Verdict {
+    for text in [
+        "fs:tasks.sync?programs.item=a",
+        "fs:tasks.sync?programs.item=a&programs.item=b&since=3",
+        "fs:tasks.sync?programs.item=",
+    ] {
+        let (target, params) = match parse(text) {
+            Ok(parsed) => parsed,
+            Err(why) => return red(format!("`{text}` was refused: {why:?}")),
+        };
+        match render(&target, &params) {
+            Ok(back) if back == text => {}
+            Ok(back) => return red(format!("`{text}` was written back as `{back}`")),
+            Err(why) => return red(format!("`{text}` could not be written: {why:?}")),
+        }
+    }
+    green(
+        "the target text of a list (one item, many items with a text parameter, the empty marker) is written back exactly as it was read",
+    )
+}

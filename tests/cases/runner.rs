@@ -25,6 +25,8 @@ mod groups_surfaces;
 mod install;
 #[path = "listing.rs"]
 mod listing;
+#[path = "lists.rs"]
+mod lists;
 #[path = "names.rs"]
 mod names;
 #[path = "notations.rs"]
