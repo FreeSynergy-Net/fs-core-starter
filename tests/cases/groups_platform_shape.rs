@@ -123,19 +123,11 @@ pub const ROWS: [Row; 15] = [
     },
     Row {
         id: "platform-away-is-refusal",
-        check: |_| {
-            not_wired(
-                "for each security part an Away or reduced answer makes the caller refuse and never skip a check; an Away `boot_clock` never feeds a grace, deadline or epoch (nodes web, ios). The parts of the web and windows nodes answer Away (rows platform-peer-web, -windows, -privilege-web, -clock-boot-web); what is missing is the CALLER half: the connector `accept` is driven with a node whose parts are Away only through the dev-only seam `accept_with_node`, which exists under the test cfg `fs_core_os_fake` and so cannot be switched on from this runner (its rows are fs-core-connector tests/fake_rows)",
-            )
-        },
+        check: crate::runner::platform_os_rows::away_is_refusal,
     },
     Row {
         id: "platform-distro-unknown",
-        check: |_| {
-            not_wired(
-                "an unknown or unreadable os-release gives the linux node with `trusted_program` and `package_system` Away (node linux). The linux node does not read os-release yet: it answers the program and package parts without a distro, so the row stays red until the distro read (one handle-based read of the root-owned os-release inside fs-core-os, the places it may lie in are a decision for the security pair) is built",
-            )
-        },
+        check: crate::runner::platform_os_rows::distro_unknown,
     },
     Row {
         id: "platform-node-from-target-only",
@@ -147,19 +139,11 @@ pub const ROWS: [Row; 15] = [
     },
     Row {
         id: "platform-harmony-not-linux",
-        check: |_| {
-            not_wired(
-                "a harmony build (`*-linux-ohos`) gets no linux answer for any part (node harmony). `this_node()` has no harmony branch yet (an ohos target falls to the root node, every part Away); a harmony node and a target to build it for are not in this runner",
-            )
-        },
+        check: crate::runner::platform_os_rows::harmony_not_linux,
     },
     Row {
         id: "platform-peer-pid-source",
-        check: |_| {
-            not_wired(
-                "`peer` names its pid source per node (linux SO_PEERCRED and procfs, apple LOCAL_PEERPID, FreeBSD cr_pid from 13, windows pipe client pid); no pid is Away for a door seat (all nodes)",
-            )
-        },
+        check: crate::runner::platform_os_rows::peer_pid_source,
     },
     Row {
         id: "platform-sealed-privilege-and-boot-clock",
@@ -167,10 +151,6 @@ pub const ROWS: [Row; 15] = [
     },
     Row {
         id: "platform-unknown-distro-installs-nothing",
-        check: |_| {
-            not_wired(
-                "with an unknown or unreadable os-release no package is installed, `package_system` is Away (node linux). Same blocker as platform-distro-unknown: the distro read is not built",
-            )
-        },
+        check: crate::runner::platform_os_rows::unknown_distro_installs_nothing,
     },
 ];
