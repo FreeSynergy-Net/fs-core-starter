@@ -40,6 +40,7 @@ fs-core-compositor-kit = { version = "0.1.0", registry = "freesynergy" }
 fs-core-format-markdown = { version = "0.1.0", registry = "freesynergy" }
 fs-core-format-html = { version = "0.1.0", registry = "freesynergy" }
 fs-core-format-target = { version = "0.1.0", registry = "freesynergy" }
+fs-workflow-runner = { version = "0.5.0", registry = "freesynergy" }
 # The window of the clock: the real compositor behind its ports (fakes of the kit) and the real engine, for the rows clock-window and clock-live-time.
 fs-core-compositor = { version = "0.1.0", registry = "freesynergy" }
 fs-core-engine-contract = { version = "0.1.0", registry = "freesynergy" }

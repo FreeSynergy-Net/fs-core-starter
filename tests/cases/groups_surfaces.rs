@@ -113,11 +113,7 @@ pub const ROWS: [Row; 26] = [
     },
     Row {
         id: "surfaces-context-ref-typed",
-        check: |_: &Install| {
-            not_wired(
-                "a step argument written as a reference reaches the run as a `ContextRef`, never as text (needs the value crate and the workflow step reader (fs-core-format-workflow))",
-            )
-        },
+        check: |_: &Install| crate::runner::context_refs::typed(),
     },
     Row {
         id: "surfaces-context-ref-not-sniffed",
@@ -129,11 +125,7 @@ pub const ROWS: [Row; 26] = [
     },
     Row {
         id: "surfaces-context-ref-forward-refused",
-        check: |_: &Install| {
-            not_wired(
-                "a reference to a later step, to the step itself or to a step that does not dominate the reading step is refused when the plan is read with `forward-reference` (needs the workflow plan check)",
-            )
-        },
+        check: |_: &Install| crate::runner::context_refs::forward_refused(),
     },
     Row {
         id: "surfaces-context-ref-unresolved-refused",
@@ -169,11 +161,7 @@ pub const ROWS: [Row; 26] = [
     },
     Row {
         id: "surfaces-context-ref-only-in-value",
-        check: |_: &Install| {
-            not_wired(
-                "a step whose mode, target or word is written as a reference is refused when the plan is read (needs the workflow step reader (fs-core-format-workflow) and the workflow plan check)",
-            )
-        },
+        check: |_: &Install| crate::runner::context_refs::only_in_value(),
     },
     Row {
         id: "surfaces-context-ref-one-spelling",
