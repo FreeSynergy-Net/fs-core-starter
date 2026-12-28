@@ -115,6 +115,7 @@ pub const SAMPLE_TASKS: [(&str, &str); 4] = [
 pub const FIRST_STATUS: &str = "SAMPLE DATA: these four tasks are not real";
 
 /// The page of the four sample tasks, in the record format of the compositor (a field with no value is left out).
+#[must_use]
 pub fn sample_page() -> String {
     let mut page = String::from("secret = []\n");
     for (id, title, description, priority, start, due, duration, progress, percent, labels) in
