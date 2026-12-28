@@ -101,16 +101,22 @@ fn frames_differ() -> Result<&'static str, String> {
     let window = DemoWindow::open()?;
     let folder = folder()?;
     let mut frames: Vec<(&str, Vec<u8>)> = vec![("01-start", window.picture())];
+    let boxes_start = window.boxes();
     window.press("File")?;
     frames.push(("02-menu-open", window.picture()));
     window.key("escape")?;
     frames.push(("03-menu-closed", window.picture()));
     window.press(first_title())?;
     frames.push(("04-task-started", window.picture()));
+    let boxes_started = window.boxes();
     let english = window.texts();
     window.change_language("de")?;
     frames.push(("05-language-german", window.picture()));
     let german = window.texts();
+    for (name, text) in [("boxes-01-start", &boxes_start), ("boxes-04-task-started", &boxes_started)] {
+        let file = folder.join(format!("{name}.txt"));
+        std::fs::write(&file, text).map_err(|e| format!("{}: {e}", file.display()))?;
+    }
     for (name, bytes) in &frames {
         if bytes.is_empty() {
             return Err(format!("frame {name} is empty"));

@@ -160,6 +160,34 @@ impl DemoWindow {
         self.last.lock().expect("the note lock").bytes.clone()
     }
 
+    /// The boxes of the last scene, one line per node (block, id, x, y, width, height), and the size of the PNG.
+    pub fn boxes(&self) -> String {
+        fn walk(node: &Node, depth: usize, out: &mut String) {
+            let g = node.geometry;
+            out.push_str(&format!(
+                "{}{} #{} x={} y={} w={} h={}\n",
+                "  ".repeat(depth),
+                node.block.as_str(),
+                node.id.value(),
+                g.x(),
+                g.y(),
+                g.width(),
+                g.height()
+            ));
+            node.children.iter().for_each(|child| walk(child, depth + 1, out));
+        }
+        let mut out = String::new();
+        let png = self.picture();
+        if png.len() >= 24 {
+            let word = |at: usize| u32::from_be_bytes([png[at], png[at + 1], png[at + 2], png[at + 3]]);
+            out.push_str(&format!("png {} x {}\n", word(16), word(20)));
+        }
+        if let Some(root) = &self.last.lock().expect("the note lock").root {
+            walk(root, 0, &mut out);
+        }
+        out
+    }
+
     /// Every text slot of the last scene, in tree order.
     pub fn texts(&self) -> Vec<String> {
         fn walk(node: &Node, out: &mut Vec<String>) {
