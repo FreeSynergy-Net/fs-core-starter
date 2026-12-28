@@ -3,11 +3,9 @@
 //! Pattern: Test Double - the framing and the `hello` message are the real ones; only the stamp rule is made up (the bytes are the id of
 //! the connection), because the door is another repo.
 
-use capnp::message::Builder;
 use fs_core_connector::frame::FrameError;
 use fs_core_connector::{Answer, Audit, Checker, ConnectionFacts, Handler, Signed};
-use fs_core_contract::module_capnp::module::hello_results;
-use fs_core_contract::{Answer as Wire, Word, encode_answer, split_call};
+use fs_core_contract::{Word, hello_answer, split_call};
 use fs_core_module::run::Mint;
 use fs_core_starter::{MakeRefused, Maker, Serves, Start};
 use fs_core_value::{CheckedName, ModuleName};
@@ -52,15 +50,7 @@ impl Handler<()> for Hello {
         let Ok((Word::Hello, _)) = split_call(body) else {
             return Answer::Refused("word-unknown");
         };
-        let mut message = Builder::new_default();
-        {
-            let mut root = message.init_root::<hello_results::Builder<'_>>();
-            root.set_level(self.0);
-            root.set_provider("linked");
-        }
-        let mut bytes = Vec::new();
-        capnp::serialize::write_message(&mut bytes, &message).expect("a vector takes the bytes");
-        Answer::Body(encode_answer(Wire::Ok(&bytes)))
+        Answer::Body(hello_answer(self.0, "linked"))
     }
 }
 
