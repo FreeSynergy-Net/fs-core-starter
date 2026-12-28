@@ -38,7 +38,7 @@ fs-core-os = { git = "https://github.com/FreeSynergy-Net/fs-core-connector", rev
 fs-core-registry = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
 fs-core-time = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
 fs-core-value = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
-fs-engine-blinc = { git = "https://github.com/FreeSynergy-Net/fs-engine-blinc", rev = "f0a1078002e7d0168741321ee83e78e417d12e00" }
+fs-engine-blinc = { git = "https://github.com/FreeSynergy-Net/fs-engine-blinc", rev = "9a220994ea4622df72b515926dda70f747f5f12b" }
 fs-format-fsp = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "c0cc61e61ea290eccce03bb3204da074962f4d96" }
 fs-module-clock-window = { git = "https://github.com/FreeSynergy-Net/fs-module-clock", rev = "e6ce45b8b9e39f58320f3635b7b14b0d2c7294d3" }
 fs-object = { git = "https://github.com/FreeSynergy-Net/fs-core-object", rev = "6c324cec047532991f5b6325e0fef050363f6b49" }
