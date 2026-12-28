@@ -103,6 +103,7 @@ fn selected(request: &Request, id: &str) -> bool {
 }
 
 pub fn main() {
+    platform_os_rows::probe_and_exit();
     let request = request();
     let install = install::Install::find();
     let groups: [&[Row]; 11] = [

@@ -131,11 +131,7 @@ pub const ROWS: [Row; 15] = [
     },
     Row {
         id: "platform-node-from-target-only",
-        check: |_| {
-            not_wired(
-                "node and distro come only from the compile target and the root-owned os-release, never from environment, settings or flags (all nodes). `this_node()` takes no argument and is picked by cfg of the target (source of fs-core-os), but a runner row that proves the environment half needs the node name under a changed environment in a child process, and the distro half needs the distro read; neither is built here",
-            )
-        },
+        check: crate::runner::platform_os_rows::node_from_target_only,
     },
     Row {
         id: "platform-harmony-not-linux",
