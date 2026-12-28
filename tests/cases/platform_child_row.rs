@@ -5,7 +5,7 @@
 use crate::runner::install::Install;
 use crate::runner::platform_os_rows::code;
 use crate::runner::rows::{Verdict, green, red};
-use fs_core_os::{OsNode as _, this_node};
+use fs_core_os::this_node;
 use std::path::Path;
 
 /// The child side of `node_from_target_only`: when the runner is started with this variable, it prints what the node of this build says
