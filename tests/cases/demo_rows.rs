@@ -88,6 +88,12 @@ fn frames() -> Result<&'static str, String> {
     window.press(SAMPLE_TASKS[1].1)?;
     frames.push(("02-second-task", window.picture()));
     let boxes_second = window.boxes();
+    window.press(SAMPLE_TASKS[2].1)?;
+    frames.push(("03-third-task", window.picture()));
+    window.press(SAMPLE_TASKS[3].1)?;
+    frames.push(("04-fourth-task", window.picture()));
+    window.press(SAMPLE_TASKS[0].1)?;
+    frames.push(("05-first-task-again", window.picture()));
     for (name, text) in [
         ("boxes-01-start", &boxes_start),
         ("boxes-02-second-task", &boxes_second),
@@ -102,10 +108,18 @@ fn frames() -> Result<&'static str, String> {
         let file = folder.join(format!("{name}.png"));
         std::fs::write(&file, bytes).map_err(|e| format!("{}: {e}", file.display()))?;
     }
-    if frames[0].1 == frames[1].1 {
-        return Err("the frames before and after choosing the second task are equal".to_owned());
+    for (a, b) in [(0, 1), (1, 2), (2, 3)] {
+        if frames[a].1 == frames[b].1 {
+            return Err(format!(
+                "frames {} and {} are equal in bytes",
+                frames[a].0, frames[b].0
+            ));
+        }
+    }
+    if frames[0].1 != frames[4].1 {
+        return Err("choosing the first task again did not give the start frame back".to_owned());
     }
     Ok(
-        "two PNG frames written to $CARGO_TARGET_DIR/demo, they differ after the second task is chosen",
+        "two PNG frames written to $CARGO_TARGET_DIR/demo, the neighbouring ones differ, and the first task again gives the start frame back",
     )
 }
