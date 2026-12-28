@@ -45,7 +45,10 @@ jobs:
         if: steps.rows.outputs.present == 'true'
         run: |
           set -euo pipefail
-          cargo test --test cases --no-run --message-format=json > "$RUNNER_TEMP/build.json"
+          if ! cargo test --test cases --no-run --message-format=json > "$RUNNER_TEMP/build.json"; then
+            jq -r 'select(.reason=="compiler-message" and .message.level=="error") | .message.rendered' "$RUNNER_TEMP/build.json" >&2
+            exit 1
+          fi
           exe=$(jq -r 'select(.reason=="compiler-artifact" and .target.name=="cases" and .executable != null) | .executable' "$RUNNER_TEMP/build.json" | tail -n 1)
           [ -n "$exe" ] && [ -x "$exe" ] || { echo "::error::the case runner binary was not built"; exit 1; }
           echo "exe=$exe" >> "$GITHUB_OUTPUT"
