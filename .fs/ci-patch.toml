@@ -6,9 +6,9 @@ index = "https://github.com/FreeSynergy-Net/fs-crates"
 fs-core-code = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
 fs-core-command = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
 fs-core-component = { git = "https://github.com/FreeSynergy-Net/fs-core-component", rev = "dab1646a3fcabf9ae49b9e805df41be5e6e0bbb1" }
-fs-core-compositor = { git = "https://github.com/FreeSynergy-Net/fs-core-compositor", rev = "5cbb4b87d23519c3b2a7870e81595a855236f0a9" }
-fs-core-compositor-contract = { git = "https://github.com/FreeSynergy-Net/fs-core-compositor", rev = "5cbb4b87d23519c3b2a7870e81595a855236f0a9" }
-fs-core-compositor-kit = { git = "https://github.com/FreeSynergy-Net/fs-core-compositor", rev = "5cbb4b87d23519c3b2a7870e81595a855236f0a9" }
+fs-core-compositor = { git = "https://github.com/FreeSynergy-Net/fs-core-compositor", rev = "4de631cfd774dea25dc3da2bb05829799c64bc28" }
+fs-core-compositor-contract = { git = "https://github.com/FreeSynergy-Net/fs-core-compositor", rev = "4de631cfd774dea25dc3da2bb05829799c64bc28" }
+fs-core-compositor-kit = { git = "https://github.com/FreeSynergy-Net/fs-core-compositor", rev = "4de631cfd774dea25dc3da2bb05829799c64bc28" }
 fs-core-connector = { git = "https://github.com/FreeSynergy-Net/fs-core-connector", rev = "b8d6a77d6e71a288a281ef82058ace4e75e19e8f" }
 fs-core-contract = { git = "https://github.com/FreeSynergy-Net/fs-core-connector", rev = "b8d6a77d6e71a288a281ef82058ace4e75e19e8f" }
 fs-core-door-client = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "ed9005fe376f6903badd876436a78f7cf0e2237e" }
