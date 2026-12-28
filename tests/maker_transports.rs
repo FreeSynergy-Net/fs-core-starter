@@ -8,7 +8,7 @@ mod linked_fakes;
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::PathBuf;
 
-use fs_core_connector::{accept, serve};
+use fs_core_connector::{CallError, Client, Signed, accept, serve};
 use fs_core_module::run::{EnsureError, Levels, handshake};
 use fs_core_starter::{Serves, Start, link};
 use linked_fakes::{Quiet, Rule, Stamper, module, name};
@@ -83,4 +83,59 @@ fn maker_transports_too_new_is_refused_the_same_over_both() {
             maximum: 1
         })
     );
+}
+
+/// The host's caller check, asked over a transport: a call with no stamp and a call with the stamp of another connection.
+fn callers(
+    client: Client<fs_core_os::Link>,
+) -> (Result<Vec<u8>, CallError>, Result<Vec<u8>, CallError>) {
+    let mut client = client;
+    let none = client.call(None, b"any".to_vec());
+    let other = Signed {
+        bytes: vec![0xAA; 16],
+        signature: [0; 64],
+    };
+    let foreign = client.call(Some(other), b"any".to_vec());
+    (none, foreign)
+}
+
+fn callers_over_the_pair() -> (Result<Vec<u8>, CallError>, Result<Vec<u8>, CallError>) {
+    let linked =
+        link(&module("tasks", &[], 1), &start(), Rule, Box::new(Quiet)).expect("the module links");
+    let result = callers(Client::connect(linked.link).expect("the hello is read"));
+    let _ = linked.served.join();
+    result
+}
+
+fn callers_over_a_socket() -> (Result<Vec<u8>, CallError>, Result<Vec<u8>, CallError>) {
+    let dir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("a folder in the target");
+    let path = dir.path().join("module.sock");
+    let listener = UnixListener::bind(&path).expect("the socket binds");
+    let handler = module("tasks", &[], 1)
+        .make(&start())
+        .expect("the maker makes");
+    let served = std::thread::spawn(move || {
+        let (stream, _) = listener.accept().expect("the host accepts");
+        let mut link = fs_core_os::local_link(stream);
+        let accepted = accept(&link).expect("the peer is measured");
+        serve(&mut link, &accepted, &Rule, &*handler, &Quiet)
+    });
+    let client = fs_core_os::local_link(UnixStream::connect(&path).expect("the client connects"));
+    let result = callers(Client::connect(client).expect("the hello is read"));
+    let _ = served.join();
+    result
+}
+
+#[test]
+fn maker_transports_a_call_without_a_stamp_is_refused_the_same_over_both() {
+    let (pair, socket) = (callers_over_the_pair().0, callers_over_a_socket().0);
+    assert!(matches!(pair, Err(CallError::Refused)));
+    assert!(matches!(socket, Err(CallError::Refused)));
+}
+
+#[test]
+fn maker_transports_the_stamp_of_another_connection_is_refused_the_same_over_both() {
+    let (pair, socket) = (callers_over_the_pair().1, callers_over_a_socket().1);
+    assert!(matches!(pair, Err(CallError::Refused)));
+    assert!(matches!(socket, Err(CallError::Refused)));
 }
