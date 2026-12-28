@@ -32,11 +32,14 @@ use fs_compositor_kit::{
     SharedLink,
 };
 use fs_compositor_sources::{Admitted, FormData, ModuleName, Need};
-use fs_core_engine_contract::{BlockName, ConnectionAudience, DrawTarget, Gesture, RawInput};
+use fs_core_engine_contract::{
+    BlockName, ConnectionAudience, DisplayText, DrawTarget, Gesture, Presenting, RawInput,
+    WindowHost, WindowSpec,
+};
 use fs_core_object_text::{LanguageChoice, LanguageOwner};
 use fs_core_registry::live::{Owner, Revision};
 use fs_core_value::{PartyKind, PersonRef, Reference};
-use fs_engine_blinc::live::{LiveHost, LiveWindow, Presenting, WindowConfig, desktop_size};
+use fs_engine_blinc::live::{LiveWindow, desktop_size};
 use fs_engine_blinc::{BlincEngine, WindowRaster};
 use fs_module_clock_window::{Instant, LanguageClockViews};
 use fs_object_language_tag::Language;
@@ -164,7 +167,7 @@ impl DemoHost {
     }
 }
 
-impl LiveHost for DemoHost {
+impl WindowHost for DemoHost {
     fn open(&mut self) -> Result<(), String> {
         let window = self
             .compositor
@@ -295,13 +298,14 @@ fn main() {
         let host = DemoHost::new()?;
         start_clock(host.views.clone(), desktop_language());
         let (width, height) = desktop_size(&SIZES);
-        let config = WindowConfig {
-            title: "FreeSynergy demo (SAMPLE DATA)".to_owned(),
+        let spec = WindowSpec {
+            title: DisplayText::new("FreeSynergy demo (SAMPLE DATA)")
+                .map_err(|why| format!("{why:?}"))?,
             width,
             height,
-            ..WindowConfig::default()
+            resizable: false,
         };
-        LiveWindow::run(config, host)
+        LiveWindow::run(&spec, host)
     };
     if let Err(why) = run() {
         eprintln!("demo window: {why}");
