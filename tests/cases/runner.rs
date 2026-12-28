@@ -29,8 +29,12 @@ mod listing;
 mod names;
 #[path = "notations.rs"]
 mod notations;
+#[path = "platform_child_row.rs"]
+mod platform_child_row;
 #[path = "platform_os_rows.rs"]
 mod platform_os_rows;
+#[path = "platform_scan_rows.rs"]
+mod platform_scan_rows;
 #[path = "rows.rs"]
 mod rows;
 #[path = "../support/mod.rs"]
@@ -103,7 +107,7 @@ fn selected(request: &Request, id: &str) -> bool {
 }
 
 pub fn main() {
-    platform_os_rows::probe_and_exit();
+    platform_child_row::probe_and_exit();
     let request = request();
     let install = install::Install::find();
     let groups: [&[Row]; 11] = [

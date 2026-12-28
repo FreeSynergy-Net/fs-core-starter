@@ -4,7 +4,7 @@
 //!
 //! Pattern: Table of rows - one function per row, listed in `ROWS`.
 
-use crate::runner::rows::{Row, Verdict, green, not_wired, red};
+use crate::runner::rows::{Row, Verdict, green, red};
 
 /// `random` is one concrete function: an outside crate can neither name a source nor hand one over, and two draws are two different
 /// values. (Which callers draw through it is the connector's own row: its `accept` takes the connection id from `random` and refuses with
@@ -131,7 +131,7 @@ pub const ROWS: [Row; 15] = [
     },
     Row {
         id: "platform-node-from-target-only",
-        check: crate::runner::platform_os_rows::node_from_target_only,
+        check: crate::runner::platform_child_row::node_from_target_only,
     },
     Row {
         id: "platform-harmony-not-linux",

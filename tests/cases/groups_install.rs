@@ -5,7 +5,7 @@
 
 use std::ffi::OsStr;
 
-use fs_core_command::{CommandAnswer, Target, encode};
+use fs_core_command::{CommandAnswer, Param, Target, encode};
 use fs_core_starter::{Exit, Request};
 
 use crate::runner::install::Install;
@@ -72,10 +72,17 @@ fn one_command(_: &Install) -> Verdict {
     let Target::Word { module, word } = command.target() else {
         return red("the command line did not become a word".to_owned());
     };
+    // A list parameter is no text: it is named `<list>` so the comparison below is red, never skipped.
     let params: Vec<(String, &str)> = command
         .params()
         .iter()
-        .map(|(name, value)| (name.to_string(), value.as_str()))
+        .map(|(name, value)| {
+            let text = match value {
+                Param::Text(text) => text.as_str(),
+                Param::List(_) => "<list>",
+            };
+            (name.to_string(), text)
+        })
         .collect();
     if module.to_string() == "package"
         && word.to_string() == "install"
