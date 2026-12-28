@@ -111,6 +111,7 @@ impl ClockWindow {
         let views = SharedViews(Arc::new(LanguageClockViews::new(
             Owner::new("fs-object-host"),
             None,
+            "mono".to_owned(),
             || 0,
         )));
         let blocks = BLOCKS

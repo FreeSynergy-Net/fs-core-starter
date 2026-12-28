@@ -86,7 +86,7 @@ impl DemoWindow {
             .iter()
             .map(|b| BlockName::parse(b).expect("a block name"))
             .collect();
-        let clock = LanguageClockViews::new(host(), None, || 0);
+        let clock = LanguageClockViews::new(host(), None, "mono".to_owned(), || 0);
         let first = LanguageOwner::new(choice("en")?, Revision(1));
         clock.apply(&host(), first.snapshot());
         clock.set_instant(Instant {
