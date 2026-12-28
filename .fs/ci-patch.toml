@@ -15,6 +15,7 @@ fs-core-install-plan = { git = "https://github.com/FreeSynergy-Net/fs-core-conne
 fs-format-fsp = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "c0cc61e61ea290eccce03bb3204da074962f4d96" }
 fs-core-format = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "c0cc61e61ea290eccce03bb3204da074962f4d96" }
 fs-core-format-target = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "c0cc61e61ea290eccce03bb3204da074962f4d96" }
+fs-core-format-reader = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "c0cc61e61ea290eccce03bb3204da074962f4d96" }
 fs-core-format-synonyms = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "c0cc61e61ea290eccce03bb3204da074962f4d96" }
 fs-core-format-command-line = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "c0cc61e61ea290eccce03bb3204da074962f4d96" }
 fs-core-format-finding = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "c0cc61e61ea290eccce03bb3204da074962f4d96" }
