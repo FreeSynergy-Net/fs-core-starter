@@ -1,0 +1,76 @@
+# The picture profile of the demo (card in CHECKLIST.md, 28.12.2026): CI builds the demo case rows, runs them headless and uploads the PNG frames as an artifact,
+# so nobody builds on the shared machine. Read the pictures with: gh run download <run id> -n demo-frames  (then open the 5 PNG files).
+# Linux only: the software Vulkan adapter (lavapipe) of the hosted Linux runner draws them; the Windows runner has no working software adapter for the readback.
+# The job runs only where the tree has demo rows (tests/cases/demo_*.rs) and only on unreviewed/* branches (the patch-by-sha file is read there only).
+name: demo-frames
+on:
+  push:
+    branches: ['unreviewed/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo-frames-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frames:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Are there demo rows in this tree
+        id: rows
+        run: |
+          if compgen -G 'tests/cases/demo_*.rs' >/dev/null; then echo "present=true" >> "$GITHUB_OUTPUT"; else echo "present=false" >> "$GITHUB_OUTPUT"; echo "no tests/cases/demo_*.rs in this tree: the picture job has nothing to do"; fi
+      - name: The software Vulkan adapter and the fonts the frames need
+        if: steps.rows.outputs.present == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers libvulkan1 fonts-dejavu-core fonts-noto-core jq
+      # setup-rust also applies .fs/ci-patch.toml (patch by sha) before it fetches, on unreviewed/* branches
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@b420920001399855b2515a2f1a58ecdd7637c600
+        if: steps.rows.outputs.present == 'true'
+        with:
+          toolchain: pinned
+          cache-key: demo-frames
+      - name: Build the case runner (no run yet)
+        id: build
+        if: steps.rows.outputs.present == 'true'
+        run: |
+          set -euo pipefail
+          cargo test --test cases --no-run --message-format=json > "$RUNNER_TEMP/build.json"
+          exe=$(jq -r 'select(.reason=="compiler-artifact" and .target.name=="cases" and .executable != null) | .executable' "$RUNNER_TEMP/build.json" | tail -n 1)
+          [ -n "$exe" ] && [ -x "$exe" ] || { echo "::error::the case runner binary was not built"; exit 1; }
+          echo "exe=$exe" >> "$GITHUB_OUTPUT"
+      - name: Run the demo rows (own 0700 runtime dir, one thread)
+        if: steps.rows.outputs.present == 'true'
+        env:
+          EXE: ${{ steps.build.outputs.exe }}
+        run: |
+          set -euo pipefail
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/xdg"; mkdir -m 0700 "$XDG_RUNTIME_DIR"
+          mkdir -p "$CARGO_TARGET_DIR/demo"
+          "$EXE" demo --test-threads=1
+      - name: The frames exist (five PNG files)
+        if: steps.rows.outputs.present == 'true'
+        run: |
+          set -euo pipefail
+          n=$(find "$CARGO_TARGET_DIR/demo" -maxdepth 1 -name '*.png' | wc -l)
+          echo "frames: $n"
+          ls -l "$CARGO_TARGET_DIR/demo"
+          [ "$n" -ge 5 ] || { echo "::error::expected at least 5 demo frames, found $n"; exit 1; }
+      - name: Upload the frames
+        if: steps.rows.outputs.present == 'true' && always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: demo-frames
+          path: target/demo/*.png
+          if-no-files-found: warn
+          retention-days: 14
