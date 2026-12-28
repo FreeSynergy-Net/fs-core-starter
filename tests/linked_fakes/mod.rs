@@ -45,8 +45,8 @@ impl Mint for Stamper {
 /// The module contract's server of a made module: it answers `hello` with its level and nothing else.
 struct Hello(u32);
 
-impl Handler<()> for Hello {
-    fn handle(&self, (): &(), body: &[u8]) -> Answer {
+impl<V> Handler<V> for Hello {
+    fn handle(&self, _: &V, body: &[u8]) -> Answer {
         let Ok((Word::Hello, _)) = split_call(body) else {
             return Answer::Refused("word-unknown");
         };
@@ -88,8 +88,8 @@ impl Maker for Levelled {
     }
 }
 
-impl Serves<()> for Levelled {
-    fn make(&self, _: &Start) -> Result<Box<dyn Handler<()> + Send>, MakeRefused> {
+impl<V: 'static> Serves<V> for Levelled {
+    fn make(&self, _: &Start) -> Result<Box<dyn Handler<V> + Send>, MakeRefused> {
         Ok(Box::new(Hello(self.level)))
     }
 }
