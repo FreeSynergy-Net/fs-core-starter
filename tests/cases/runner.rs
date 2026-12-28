@@ -59,6 +59,8 @@ mod names;
 mod notations;
 #[path = "outcome_rows.rs"]
 mod outcome_rows;
+#[path = "platform_node_probe.rs"]
+mod platform_node_probe;
 #[path = "platform_os_rows.rs"]
 mod platform_os_rows;
 #[path = "platform_scan.rs"]
@@ -145,7 +147,7 @@ fn selected(request: &Request, id: &str) -> bool {
 }
 
 pub fn main() {
-    platform_os_rows::probe_and_exit();
+    platform_node_probe::probe_and_exit();
     let request = request();
     let install = install::Install::find();
     let groups: [&[Row]; 11] = [

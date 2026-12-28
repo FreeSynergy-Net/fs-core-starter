@@ -157,6 +157,7 @@ pub fn new_task() -> Verdict {
             Ok(title) => vec![(title, "Buy milk".to_owned())],
             Err(why) => return red(format!("{why:?}")),
         },
+        via: None,
     };
     let run = match starter.start(&Person, &start) {
         Ok(run) => run,
