@@ -57,6 +57,8 @@ mod lists_mcp;
 mod names;
 #[path = "notations.rs"]
 mod notations;
+#[path = "outcome_rows.rs"]
+mod outcome_rows;
 #[path = "platform_os_rows.rs"]
 mod platform_os_rows;
 #[path = "platform_scan.rs"]

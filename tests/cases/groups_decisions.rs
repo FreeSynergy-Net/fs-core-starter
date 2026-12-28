@@ -38,11 +38,7 @@ pub const ROWS: [Row; 10] = [
     },
     Row {
         id: "decision-reason-is-a-code",
-        check: |_: &Install| {
-            not_wired(
-                "a `No` outcome carries a reason code word only, never a sentence or a value of the asked object (needs the outcome value)",
-            )
-        },
+        check: |_: &Install| crate::runner::outcome_rows::reason_is_a_code(),
     },
     Row {
         id: "decision-outcome-bytes-in-record",
