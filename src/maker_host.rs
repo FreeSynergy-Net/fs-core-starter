@@ -58,18 +58,30 @@ impl LinkedHost {
         C: Checker<Verified = V> + Send + 'static,
     {
         let linked = link_all(makers, folder, checker, audit).map_err(HostRefused::Link)?;
-        let mut held = Vec::with_capacity(linked.len());
-        for (name, one) in linked {
-            let connected =
-                handshake(one.link, &name, mint, levels).map_err(|why| HostRefused::Handshake {
-                    name: name.clone(),
-                    why,
-                })?;
-            held.push(Held {
-                name,
-                connected,
-                served: one.served,
-            });
+        let mut held: Vec<Held> = Vec::with_capacity(linked.len());
+        let mut rest = linked.into_iter();
+        while let Some((name, one)) = rest.next() {
+            match handshake(one.link, &name, mint, levels) {
+                Ok(connected) => held.push(Held {
+                    name,
+                    connected,
+                    served: one.served,
+                }),
+                Err(why) => {
+                    // The refused module's link is gone (ended its loop); end and join every other one, so nothing stays running.
+                    let mut threads = vec![one.served];
+                    threads.extend(held.drain(..).map(|h| {
+                        drop(h.connected);
+                        h.served
+                    }));
+                    threads.extend(rest.map(|(_, other)| {
+                        drop(other.link);
+                        other.served
+                    }));
+                    join_all(threads);
+                    return Err(HostRefused::Handshake { name, why });
+                }
+            }
         }
         Ok(Self { held })
     }
@@ -105,14 +117,19 @@ impl LinkedHost {
             drop(held.connected);
             threads.push(held.served);
         }
-        let mut clean = 0;
-        let mut broken = 0;
-        for thread in threads {
-            match thread.join() {
-                Ok(Ok(())) => clean += 1,
-                _ => broken += 1,
-            }
-        }
-        (clean, broken)
+        join_all(threads)
     }
+}
+
+/// Wait for every serving thread; how many loops ended cleanly and how many not.
+fn join_all(threads: Vec<JoinHandle<Result<(), FrameError>>>) -> (usize, usize) {
+    let mut clean = 0;
+    let mut broken = 0;
+    for thread in threads {
+        match thread.join() {
+            Ok(Ok(())) => clean += 1,
+            _ => broken += 1,
+        }
+    }
+    (clean, broken)
 }

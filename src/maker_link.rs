@@ -19,7 +19,8 @@ use crate::maker::Maker;
 pub struct Start {
     /// The module being made.
     pub name: ModuleName,
-    /// The folder of the module (its data), private to it.
+    /// The folder the host names for the module's data. The host gives it as it is: a caller closure decides it and nothing here checks
+    /// that the path is private to the module (the trusted-path check belongs to the module host, before `make`).
     pub folder: PathBuf,
 }
 
