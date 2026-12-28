@@ -133,7 +133,7 @@ fn frames_differ() -> Result<&'static str, String> {
     if differs(0, 2) {
         return Err("Escape did not give the start frame back".to_owned());
     }
-    let (clock_en, clock_de) = ("It is 12:30 on Monday", "Es ist 12:30 Uhr am Monday");
+    let (clock_en, clock_de) = ("It is 12:30 on Monday", "Es ist 12:30 Uhr am Montag");
     if !english.iter().any(|t| t == clock_en) || !german.iter().any(|t| t == clock_de) {
         return Err(format!(
             "clock text: english {english:?}, german {german:?}"

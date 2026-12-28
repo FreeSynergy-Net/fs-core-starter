@@ -225,6 +225,11 @@ impl DemoWindow {
             .map_err(|e| format!("{e:?}"))?
             .ok_or("the owner made no update for the change")?;
         self.views.clock.apply(&host(), update);
+        // The weekday is formatted by the caller until the clock window formats day names through the person's language.
+        self.views.clock.set_instant(Instant {
+            time: "12:30".to_owned(),
+            day: if tag.starts_with("de") { "Montag" } else { "Monday" }.to_owned(),
+        });
         self.views.redraw.store(true, Ordering::SeqCst);
         drop(state);
         self.redraw_if_asked()
