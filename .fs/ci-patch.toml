@@ -27,6 +27,7 @@ fs-core-format-shortcut = { git = "https://github.com/FreeSynergy-Net/fs-core-fo
 fs-core-format-target = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "c0cc61e61ea290eccce03bb3204da074962f4d96" }
 fs-core-format-toml = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "ea6e5d3e0df529cb744115d83204e9fc3f1d36a5" }
 fs-core-format-workflow = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "6af478138b203db62eef95431aa45be9512d03f8" }
+fs-core-install-plan = { git = "https://github.com/FreeSynergy-Net/fs-core-connector", rev = "b8d6a77d6e71a288a281ef82058ace4e75e19e8f" }
 fs-core-module = { git = "https://github.com/FreeSynergy-Net/fs-core-module", rev = "27bda17291647e99978a30b0ee0572cfe983b999" }
 fs-core-object-host = { git = "https://github.com/FreeSynergy-Net/fs-core-object", rev = "8fd5d9542f95643f834a3f670a3249c485d4c15b" }
 fs-core-object-serve = { git = "https://github.com/FreeSynergy-Net/fs-core-object", rev = "8fd5d9542f95643f834a3f670a3249c485d4c15b" }
