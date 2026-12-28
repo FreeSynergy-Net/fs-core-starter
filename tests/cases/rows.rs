@@ -157,7 +157,7 @@ fn case3_reader(_: &Install) -> Verdict {
 }
 
 fn case3_language(_: &Install) -> Verdict {
-    crate::runner::language_rows::case3_language()
+    not_wired("the language object rows (text crates, language tag) run in the full integ2 branch")
 }
 
 fn check4_stamp(_: &Install) -> Verdict {

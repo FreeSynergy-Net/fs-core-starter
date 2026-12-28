@@ -3,8 +3,6 @@
 mod caps;
 #[path = "cfg_scan.rs"]
 mod cfg_scan;
-#[path = "clock_window.rs"]
-mod clock_window;
 #[path = "compile_fail.rs"]
 mod compile_fail;
 #[path = "context_refs.rs"]
@@ -45,8 +43,6 @@ mod groups_record;
 mod groups_surfaces;
 #[path = "install.rs"]
 mod install;
-#[path = "language_rows.rs"]
-mod language_rows;
 #[path = "listing.rs"]
 mod listing;
 #[path = "lists.rs"]
