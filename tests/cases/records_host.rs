@@ -126,6 +126,11 @@ impl Door {
     }
 }
 
+/// The person of number `n` as a reference text.
+pub fn person_text(n: u8) -> String {
+    format!("urn:uuid:01927f00-0000-7000-8000-0000000000a{n}")
+}
+
 /// A door for the rows of a host.
 ///
 /// # Errors
