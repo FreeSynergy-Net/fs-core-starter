@@ -58,12 +58,17 @@ where
             folder: folder(&name),
             name: name.clone(),
         };
-        let linked =
-            link(&**maker, &start, checker(), audit()).map_err(|why| LinkAllRefused::Module {
-                name: name.clone(),
-                why,
-            })?;
-        made.push((name, linked));
+        match link(&**maker, &start, checker(), audit()) {
+            Ok(linked) => made.push((name, linked)),
+            Err(why) => {
+                // Nothing half-made stays: end the loop of every module made before and wait for its thread.
+                for (_, one) in made {
+                    drop(one.link);
+                    let _ = one.served.join();
+                }
+                return Err(LinkAllRefused::Module { name, why });
+            }
+        }
     }
     Ok(made)
 }
