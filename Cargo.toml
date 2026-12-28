@@ -12,9 +12,9 @@ publish = ["freesynergy"]
 
 [dependencies]
 # The one command, its answer and the canonical bytes.
-fs-core-command = { version = "0.3.0", registry = "freesynergy" }
+fs-core-command = { version = "0.4.0", registry = "freesynergy" }
 # The checked names (module, program) and the other pure values.
-fs-core-value = { version = "0.3.0", registry = "freesynergy" }
+fs-core-value = { version = "0.4.0", registry = "freesynergy" }
 # The instance socket schema.
 fs-core-contract = { version = "0.1.0", registry = "freesynergy" }
 # The framing of the instance socket and the carried stamp (`Signed`).
