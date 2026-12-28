@@ -121,7 +121,7 @@ pub fn only_in_value() -> Verdict {
         Ok(rows) => rows,
         Err(why) => return red(why),
     };
-    rows.steps[0].task = ".input.x".to_owned();
+    ".input.x".clone_into(&mut rows.steps[0].task);
     match plan_from_rows(&rows) {
         Err(ReadRefused::NotRunnable { .. }) => green(
             "a step whose module, word or task is written as a reference is refused when the plan is read (the module and the word cannot hold one, the task key is refused as not runnable)",
