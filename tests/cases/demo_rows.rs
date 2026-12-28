@@ -40,7 +40,10 @@ fn list_four() -> Result<&'static str, String> {
     let texts = window.texts();
     for (_, title) in SAMPLE_TASKS {
         if !texts.iter().any(|t| t == title) {
-            return Err(format!("the task {title:?} is not in the scene: {texts:?}"));
+            return Err(format!(
+                "the task {title:?} is not in the scene: {texts:?}\n{}",
+                window.boxes()
+            ));
         }
     }
     Ok("the side list draws the four sample tasks")
@@ -50,7 +53,11 @@ fn list_four() -> Result<&'static str, String> {
 fn detail_first() -> Result<&'static str, String> {
     let window = DemoWindow::open()?;
     let texts = window.texts();
-    for wanted in ["The quarterly report for the board", "2026-12-31", "work, board"] {
+    for wanted in [
+        "The quarterly report for the board",
+        "2026-12-31",
+        "work, board",
+    ] {
         if !texts.iter().any(|t| t == wanted) {
             return Err(format!("{wanted:?} is not in the scene: {texts:?}"));
         }
@@ -81,7 +88,10 @@ fn frames() -> Result<&'static str, String> {
     window.press(SAMPLE_TASKS[1].1)?;
     frames.push(("02-second-task", window.picture()));
     let boxes_second = window.boxes();
-    for (name, text) in [("boxes-01-start", &boxes_start), ("boxes-02-second-task", &boxes_second)] {
+    for (name, text) in [
+        ("boxes-01-start", &boxes_start),
+        ("boxes-02-second-task", &boxes_second),
+    ] {
         let file = folder.join(format!("{name}.txt"));
         std::fs::write(&file, text).map_err(|e| format!("{}: {e}", file.display()))?;
     }
@@ -95,5 +105,7 @@ fn frames() -> Result<&'static str, String> {
     if frames[0].1 == frames[1].1 {
         return Err("the frames before and after choosing the second task are equal".to_owned());
     }
-    Ok("two PNG frames written to $CARGO_TARGET_DIR/demo, they differ after the second task is chosen")
+    Ok(
+        "two PNG frames written to $CARGO_TARGET_DIR/demo, they differ after the second task is chosen",
+    )
 }

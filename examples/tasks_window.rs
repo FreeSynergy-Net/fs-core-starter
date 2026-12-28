@@ -104,7 +104,7 @@ impl DemoHost {
         let link = Arc::new(FakeModuleLink::new());
         link.admit_everywhere(
             Admitted {
-                module: ModuleName::parse("tasks").expect("a module name"),
+                module: ModuleName::parse("task").expect("a module name"),
                 need: Need::at_least(1),
             },
             1,
