@@ -195,8 +195,11 @@ impl DemoWindow {
     pub fn texts(&self) -> Vec<String> {
         fn walk(node: &Node, out: &mut Vec<String>) {
             for slot in &node.slots {
-                if let SlotValue::Text(text) = &slot.value {
-                    out.push(text.as_str().to_owned());
+                match &slot.value {
+                    SlotValue::Text(text) => out.push(text.as_str().to_owned()),
+                    // the items of a list slot (the fields of a detail page, the items of a checklist)
+                    SlotValue::List(items) => items.iter().for_each(|item| walk(item, out)),
+                    _ => {}
                 }
             }
             node.children.iter().for_each(|child| walk(child, out));
