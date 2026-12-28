@@ -9,10 +9,10 @@ mod support;
 
 use std::ffi::OsStr;
 
-use fs_core_command::CommandAnswer;
-use fs_core_command::FrontendName;
 use fs_compositor_contract::WindowExit;
 use fs_compositor_contract::{ActorRef, Engine as _, FrontendRef};
+use fs_core_command::CommandAnswer;
+use fs_core_command::FrontendName;
 use fs_core_starter::Names as _;
 use fs_core_starter::{Exit, Outcome, Request};
 use support::ports::{FakeNames, Recording, person};
@@ -34,6 +34,10 @@ fn started(
         let running = scope.spawn(|| starter.run(&request));
         let window = rig.windows(1).remove(0);
         rig.engine.close(window.window).unwrap();
+        // a closed window only detaches: the program is quit as its own word
+        if let Some(program) = request.program() {
+            rig.quit(&program.to_string());
+        }
         (running.join().unwrap(), window)
     })
 }

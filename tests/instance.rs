@@ -12,8 +12,8 @@ use std::os::unix::net::UnixListener;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use fs_core_command::CommandAnswer;
 use fs_compositor_contract::Engine as _;
+use fs_core_command::CommandAnswer;
 use fs_core_starter::instance::{Check, Claim, SOCKET_SUFFIX, claim};
 use fs_core_starter::{Exit, Outcome, Request};
 use support::ports::Recording;
@@ -56,7 +56,7 @@ fn c1_a_second_start_of_the_same_program_hands_over_and_ends() {
             assert!(began.elapsed() < WAIT, "the window was not raised");
             std::thread::sleep(Duration::from_millis(2));
         }
-        rig.close_all(1);
+        rig.end(1, &["tasks"]);
         assert_eq!(first.join().unwrap().exit, Exit::Ok);
     });
 }
@@ -82,15 +82,15 @@ fn c2_another_program_is_a_target_of_the_same_compositor() {
                 .count(),
             1
         );
-        rig.close_all(2);
+        rig.end(2, &["tasks", "notes"]);
         assert_eq!(first.join().unwrap().exit, Exit::Ok);
         assert_eq!(second.join().unwrap().exit, Exit::Ok);
     });
 }
 
-/// C-3: the socket of the first window is gone when the window has ended.
+/// C-3: the socket of the program is gone when the program has ended (a closed window only detaches).
 #[test]
-fn c3_the_socket_is_removed_when_the_window_ends() {
+fn c3_the_socket_is_removed_when_the_program_ends() {
     let rig = world(Start::Listens, idle());
     rig.program("notes", &program_text("notes", &[], &[("page", true)]));
     let starter = rig.starter();
@@ -100,6 +100,10 @@ fn c3_the_socket_is_removed_when_the_window_ends() {
         rig.windows(1);
         assert!(socket.exists());
         rig.close_all(1);
+        // the window is gone, the program is not: the socket stays until the program is quit
+        std::thread::sleep(Duration::from_millis(100));
+        assert!(socket.exists());
+        rig.quit("notes");
         first.join().unwrap();
     });
     assert!(!socket.exists());
@@ -114,7 +118,7 @@ fn c4_a_left_over_socket_is_replaced() {
     let starter = rig.starter();
     std::thread::scope(|scope| {
         let first = scope.spawn(|| starter.run(&request("notes")));
-        rig.close_all(1);
+        rig.end(1, &["notes"]);
         assert_eq!(first.join().unwrap().exit, Exit::Ok);
     });
 }

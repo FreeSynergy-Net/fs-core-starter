@@ -17,9 +17,9 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
-use fs_core_command::CommandAnswer;
 use fs_compositor_contract::Engine;
 use fs_compositor_kit::FakeEngine;
+use fs_core_command::CommandAnswer;
 use fs_core_module::run::{Levels, Limits, ModuleHost};
 use fs_core_starter::{Clock, Parts, Starter, Timing, open_installed};
 
@@ -189,6 +189,27 @@ impl World {
     pub fn close_all(&self, count: usize) {
         for window in self.windows(count) {
             self.engine.close(window.window).unwrap();
+        }
+    }
+
+    /// Asks the running program `program` to end (`--quit` handed over its instance socket); the answer is the hand-over.
+    pub fn quit(&self, program: &str) {
+        let request = fs_core_starter::Request::parse(
+            std::ffi::OsStr::new("fs-core-starter"),
+            &arguments(&[program, "--quit"]),
+        )
+        .unwrap();
+        assert_eq!(
+            self.starter().run(&request),
+            fs_core_starter::Outcome::done()
+        );
+    }
+
+    /// Closes `count` windows and quits the `programs` (a closed window only detaches: the program lives until it is quit).
+    pub fn end(&self, count: usize, programs: &[&str]) {
+        self.close_all(count);
+        for program in programs {
+            self.quit(program);
         }
     }
 

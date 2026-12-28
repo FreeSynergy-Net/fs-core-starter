@@ -39,7 +39,7 @@ fn h1_another_frontend_is_refused_the_same_one_is_taken() {
             assert!(began.elapsed() < Duration::from_secs(2), "not raised");
             std::thread::sleep(Duration::from_millis(2));
         }
-        rig.close_all(1);
+        rig.end(1, &["tasks"]);
         assert_eq!(first.join().unwrap().exit, Exit::Ok);
     });
 }
