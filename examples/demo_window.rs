@@ -89,7 +89,8 @@ impl DemoHost {
             .iter()
             .map(|b| BlockName::parse(b).expect("a block name"))
             .collect();
-        let language = Language::parse("en").map_err(|why| format!("en: {why:?}"))?;
+        let tag = desktop_language();
+        let language = Language::parse(tag).map_err(|why| format!("{tag}: {why:?}"))?;
         let first = LanguageOwner::new(LanguageChoice::new(language, "auto"), Revision(1));
         let clock = LanguageClockViews::new(host_owner(), None, "mono".to_owned(), || 0);
         clock.apply(&host_owner(), first.snapshot());
@@ -216,27 +217,64 @@ impl LiveHost for DemoHost {
     }
 }
 
-/// The time and the day of the desktop as `HH:MM` and the English day name (the `date` tool; the clock views word them by language).
-fn desktop_instant() -> Option<Instant> {
+/// The weekday names of the two languages of the demo, Monday first. The clock window formats day names through the person's language
+/// later; until then the host words the day (SAMPLE: English and German only).
+const DAYS: [(&str, [&str; 7]); 2] = [
+    (
+        "en",
+        [
+            "Monday",
+            "Tuesday",
+            "Wednesday",
+            "Thursday",
+            "Friday",
+            "Saturday",
+            "Sunday",
+        ],
+    ),
+    (
+        "de",
+        [
+            "Montag",
+            "Dienstag",
+            "Mittwoch",
+            "Donnerstag",
+            "Freitag",
+            "Samstag",
+            "Sonntag",
+        ],
+    ),
+];
+
+/// The language of the desktop for the demo: `de` when `LANG` says German, else `en`.
+fn desktop_language() -> &'static str {
+    let lang = std::env::var("LANG").unwrap_or_default();
+    if lang.starts_with("de") { "de" } else { "en" }
+}
+
+/// The time and the day of the desktop as `HH:MM` and the day name in the language of the demo (the `date` tool gives the number).
+fn desktop_instant(tag: &str) -> Option<Instant> {
     let out = std::process::Command::new("date")
-        .arg("+%H:%M|%A")
+        .arg("+%H:%M|%u")
         .env("LC_ALL", "C")
         .output()
         .ok()?;
     let text = String::from_utf8(out.stdout).ok()?;
-    let (time, day) = text.trim().split_once('|')?;
+    let (time, number) = text.trim().split_once('|')?;
+    let index = number.parse::<usize>().ok()?.checked_sub(1)?;
+    let names = DAYS.iter().find(|(known, _)| *known == tag)?.1;
     Some(Instant {
         time: time.to_owned(),
-        day: day.to_owned(),
+        day: (*names.get(index)?).to_owned(),
     })
 }
 
 /// Starts the clock thread: one check a second; only a changed minute sets the clock views and wakes the window.
-fn start_clock(views: Arc<DemoViews>) {
+fn start_clock(views: Arc<DemoViews>, tag: &'static str) {
     std::thread::spawn(move || {
         let mut shown: Option<(String, String)> = None;
         loop {
-            if let Some(now) = desktop_instant() {
+            if let Some(now) = desktop_instant(tag) {
                 let key = (now.time.clone(), now.day.clone());
                 if shown.as_ref() != Some(&key) {
                     shown = Some(key);
@@ -255,7 +293,7 @@ fn start_clock(views: Arc<DemoViews>) {
 fn main() {
     let run = || -> Result<(), String> {
         let host = DemoHost::new()?;
-        start_clock(host.views.clone());
+        start_clock(host.views.clone(), desktop_language());
         let (width, height) = desktop_size(&SIZES);
         let config = WindowConfig {
             title: "FreeSynergy demo (SAMPLE DATA)".to_owned(),
