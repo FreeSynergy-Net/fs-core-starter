@@ -45,6 +45,14 @@ type Ports = PortSet<
     SharedDemo,
 >;
 
+/// The shared texts of the shell the host hands to the compositor (SAMPLE: English; the shared texts crate is the real source later).
+fn shared_texts() -> fs_compositor::compose::SharedTexts {
+    let name = |t: &str| fs_compositor::description::Name::parse(t).expect("a name");
+    fs_compositor::compose::SharedTexts::new()
+        .with(name("shell-menu-program"), name("en"), "Program")
+        .with(name("shell-quit"), name("en"), "Quit")
+}
+
 fn reference(text: &str) -> Reference {
     Reference::parse(text).expect("a valid reference")
 }
@@ -138,7 +146,7 @@ impl DemoWindow {
         let compositor = Compositor::new(
             parts,
             CompositorLimits::standard(),
-            ComposeSettings::standard(),
+            ComposeSettings::standard().with_shared_texts(shared_texts()),
         );
         let window = compositor
             .as_subject(person.clone())
