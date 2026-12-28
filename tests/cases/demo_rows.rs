@@ -6,7 +6,7 @@
 
 use std::path::PathBuf;
 
-use fs_core_compositor::windows::InputOutcome;
+use fs_compositor::windows::InputOutcome;
 use fs_core_value::Reference;
 
 use crate::runner::demo_window::DemoWindow;

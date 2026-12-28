@@ -18,8 +18,8 @@ use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
 use fs_core_command::CommandAnswer;
-use fs_core_compositor_contract::Engine;
-use fs_core_compositor_kit::FakeEngine;
+use fs_compositor_contract::Engine;
+use fs_compositor_kit::FakeEngine;
 use fs_core_module::run::{Levels, Limits, ModuleHost};
 use fs_core_starter::{Clock, Parts, Starter, Timing, open_installed};
 
@@ -173,7 +173,7 @@ impl World {
     }
 
     /// Waits until `count` windows are open, then returns them.
-    pub fn windows(&self, count: usize) -> Vec<fs_core_compositor_contract::WindowStatus> {
+    pub fn windows(&self, count: usize) -> Vec<fs_compositor_contract::WindowStatus> {
         let began = Instant::now();
         loop {
             let status = self.engine.status();

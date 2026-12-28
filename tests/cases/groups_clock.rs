@@ -179,7 +179,7 @@ fn menu_open_closed(_: &Install) -> Verdict {
         return red("Escape did not give the closed menu back".to_owned());
     }
     match w.key("ctrl-o") {
-        Ok(fs_core_compositor::windows::InputOutcome::HandedOff(request))
+        Ok(fs_compositor::windows::InputOutcome::HandedOff(request))
             if request.word().as_str() == "tasks.open" =>
         {
             green(

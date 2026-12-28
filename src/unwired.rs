@@ -4,7 +4,7 @@
 //! the package, starting the modules) run and everything behind a missing part is refused with a code, never faked.
 
 use fs_core_command::{CodeWord, Command, CommandAnswer, FrontendName, Refusal, RefusalCode};
-use fs_core_compositor_contract::{
+use fs_compositor_contract::{
     ActorRef, Closed, Engine, EngineCode, EngineReadiness, EngineRefusal, EngineStatus, EventBatch,
     EventCursor, FrontendRef, LookRef, OpenWindow, Picture, Size, Target, WindowRef, refuse,
 };

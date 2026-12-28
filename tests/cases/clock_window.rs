@@ -5,19 +5,19 @@
 //!
 //! Pattern: Fixture builder - one compositor over the real engine, one function that shows a time and renders the window.
 
-use fs_core_compositor::compose::ComposeSettings;
-use fs_core_compositor::description::{KnownBlocks, Name, ReadLimits, read_description};
-use fs_core_compositor::windows::{
+use fs_compositor::compose::ComposeSettings;
+use fs_compositor::description::{KnownBlocks, Name, ReadLimits, read_description};
+use fs_compositor::windows::{
     Compositor, CompositorLimits, Connection, Parts, PortSet, Views,
 };
-use fs_core_compositor_contract::{
+use fs_compositor_contract::{
     ActorRef, Engine, FrontendRef, LookRef, OpenWindow, Picture, Size, SizeCeiling, Target,
 };
-use fs_core_compositor_kit::{
+use fs_compositor_kit::{
     FakeActionSink, FakeClock, FakeDescriptionSource, FakeDoor, FakeModuleLink, FakeNonceSource,
     RecordingDraw, SharedLink,
 };
-use fs_core_compositor_sources::Caller;
+use fs_compositor_sources::Caller;
 use fs_core_engine_contract::{BlockName, ConnectionAudience};
 use fs_core_registry::live::Owner;
 use fs_core_value::{PartyKind, PersonRef, Reference};

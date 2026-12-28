@@ -4,10 +4,10 @@
 //!
 //! Pattern: Adapter (one `Views` over two sources) + Port (`ActionSink`).
 
-use fs_core_compositor::description::Name;
-use fs_core_compositor::windows::{ActionAnswer, ActionRequest, ActionSink, Actor, Views};
-use fs_core_compositor_contract::{EngineCode, EngineRefusal, refuse};
-use fs_core_compositor_sources::Caller;
+use fs_compositor::description::Name;
+use fs_compositor::windows::{ActionAnswer, ActionRequest, ActionSink, Actor, Views};
+use fs_compositor_contract::{EngineCode, EngineRefusal, refuse};
+use fs_compositor_sources::Caller;
 use fs_core_value::PersonRef;
 use fs_module_clock_window::LanguageClockViews;
 use std::sync::atomic::{AtomicBool, Ordering};

@@ -8,7 +8,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use fs_core_command::{FrontendName, Mode, Target};
-use fs_core_compositor_contract::{
+use fs_compositor_contract::{
     ActorRef, EngineCode, EngineEvent, EngineRefusal, EventCursor, OpenWindow, WindowRef,
 };
 use fs_core_module::run::EnsureError;

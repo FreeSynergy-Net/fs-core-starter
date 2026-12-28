@@ -4,7 +4,7 @@
 //! exit lives here.
 
 use fs_core_command::RefusalCode;
-use fs_core_compositor_contract::WindowExit;
+use fs_compositor_contract::WindowExit;
 
 /// How a start ended. The codes are stable; a script may read them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

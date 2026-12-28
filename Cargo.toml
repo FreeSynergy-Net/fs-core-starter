@@ -24,7 +24,7 @@ fs-core-os = { version = "0.1.0", registry = "freesynergy" }
 # The module host: it starts what a program needs.
 fs-core-module = { version = "0.1.0", registry = "freesynergy" }
 # The entry contract of the display: the six words. Never the drawing parts.
-fs-core-compositor-contract = { version = "0.1.0", registry = "freesynergy" }
+fs-compositor-contract = { version = "0.1.0", registry = "freesynergy" }
 # The formats: the starter knows no notation itself.
 fs-core-format-command-line = { version = "0.1.0", registry = "freesynergy" }
 fs-format-fsp = { version = "0.1.0", registry = "freesynergy" }
@@ -35,7 +35,7 @@ rustix = { version = "1", default-features = false, features = ["fs", "std", "pr
 
 [dev-dependencies]
 # The fake compositor of the display kit.
-fs-core-compositor-kit = { version = "0.1.0", registry = "freesynergy" }
+fs-compositor-kit = { version = "0.1.0", registry = "freesynergy" }
 # The other notations, for the rows that compare the same command in four notations.
 fs-core-format-markdown = { version = "0.1.0", registry = "freesynergy" }
 fs-core-format-html = { version = "0.1.0", registry = "freesynergy" }
@@ -47,7 +47,7 @@ fs-workflow-act = { version = "0.5.0", registry = "freesynergy" }
 fs-workflow-act-handler = { version = "0.5.0", registry = "freesynergy" }
 fs-workflow-starter = { version = "0.5.0", registry = "freesynergy" }
 # The window of the clock: the real compositor behind its ports (fakes of the kit) and the real engine, for the rows clock-window and clock-live-time.
-fs-core-compositor = { version = "0.1.0", registry = "freesynergy" }
+fs-compositor = { version = "0.1.0", registry = "freesynergy" }
 fs-core-engine-contract = { version = "0.1.0", registry = "freesynergy" }
 fs-engine-blinc = { version = "0.0.1", registry = "freesynergy" }
 fs-core-format-reader = { version = "0.1.0", registry = "freesynergy" }
@@ -68,7 +68,7 @@ fs-core-registry = { version = "0.4.0", registry = "freesynergy" }
 fs-object-language-tag = { version = "0.1.0", registry = "freesynergy" }
 fs-core-format-path = { version = "0.1.0", registry = "freesynergy" }
 sha2 = "0.10"
-fs-core-compositor-sources = { version = "0.1.0", registry = "freesynergy" }
+fs-compositor-sources = { version = "0.1.0", registry = "freesynergy" }
 # The views of the clock window: the language-following adapter of the clock module, not a fake.
 fs-module-clock-window = { version = "0.1.0", registry = "freesynergy" }
 tempfile = "3"

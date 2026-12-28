@@ -6,17 +6,17 @@
 //!
 //! Pattern: Fixture builder - one window per variant, scripted inputs (press, key, escape), the last picture read back from the recorder.
 
-use fs_core_compositor::compose::ComposeSettings;
-use fs_core_compositor::description::{KnownBlocks, Name, ReadLimits, read_description};
-use fs_core_compositor::windows::{
+use fs_compositor::compose::ComposeSettings;
+use fs_compositor::description::{KnownBlocks, Name, ReadLimits, read_description};
+use fs_compositor::windows::{
     Compositor, CompositorLimits, Connection, InputOutcome, Parts, PortSet, Views,
 };
-use fs_core_compositor_contract::{ActorRef, Engine, FrontendRef, OpenWindow, WindowRef};
-use fs_core_compositor_kit::{
+use fs_compositor_contract::{ActorRef, Engine, FrontendRef, OpenWindow, WindowRef};
+use fs_compositor_kit::{
     FakeActionSink, FakeClock, FakeDescriptionSource, FakeDoor, FakeModuleLink, FakeNonceSource,
     RecordingDraw, SharedLink,
 };
-use fs_core_compositor_sources::Caller;
+use fs_compositor_sources::Caller;
 use fs_core_engine_contract::{
     BlockName, CheckedScene, ConnectionAudience, DrawTarget, EngineCapabilities, EngineDraw, Frame,
     Gesture, KeyName, Node, Point, RawInput, SceneEvent, SceneRefusal, SlotName, SlotValue,

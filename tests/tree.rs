@@ -31,11 +31,11 @@ fn t1_no_drawing_crate_and_no_engine_in_the_tree() {
 #[test]
 fn t2_the_kit_is_a_test_tool_only() {
     let closure = normal_closure();
-    assert!(!closure.contains("fs-core-compositor-kit"));
+    assert!(!closure.contains("fs-compositor-kit"));
     assert!(!closure.contains("fs-core-engine-contract"));
     assert!(
         table(&read("Cargo.toml"), "[dev-dependencies]")
-            .contains(&"fs-core-compositor-kit".to_owned())
+            .contains(&"fs-compositor-kit".to_owned())
     );
 }
 

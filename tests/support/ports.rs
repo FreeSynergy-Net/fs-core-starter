@@ -9,11 +9,11 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 use fs_core_command::FrontendName;
 use fs_core_command::{Command, CommandAnswer, encode};
-use fs_core_compositor_contract::{
+use fs_compositor_contract::{
     ActorRef, Closed, Engine, EngineRefusal, EngineStatus, EventBatch, EventCursor, FrontendRef,
     LookRef, OpenWindow, Picture, Size, Target, WindowRef,
 };
-use fs_core_compositor_kit::FakeEngine;
+use fs_compositor_kit::FakeEngine;
 use fs_core_connector::Signed;
 use fs_core_starter::{ActPort, Names, StampSource};
 use fs_core_value::ModuleName;
@@ -91,7 +91,7 @@ impl ActPort for FakeActs {
 
 /// The fake compositor, as the view of the delegated stamp of the person, counting the words the starter used.
 pub struct Recording {
-    pub view: fs_core_compositor_kit::FakeView,
+    pub view: fs_compositor_kit::FakeView,
     pub opens: AtomicU32,
     pub targets: AtomicU32,
     pub raises: AtomicU32,
