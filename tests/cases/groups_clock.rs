@@ -180,7 +180,7 @@ fn menu_open_closed(_: &Install) -> Verdict {
     }
     match w.key("ctrl-o") {
         Ok(fs_core_compositor::windows::InputOutcome::HandedOff(request))
-            if request.command.as_str() == "tasks.open" =>
+            if request.word().as_str() == "tasks.open" =>
         {
             green(
                 "an open menu has other bytes than the closed one and than a window without a menu; Escape closes it; ctrl-o hands off tasks.open",

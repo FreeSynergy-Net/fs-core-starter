@@ -146,7 +146,7 @@ pub fn main() {
     platform_os_rows::probe_and_exit();
     let request = request();
     let install = install::Install::find();
-    let groups: [&[Row]; 12] = [
+    let groups: [&[Row]; 11] = [
         &ROWS,
         &groups_install::ROWS,
         &groups_clock::ROWS,

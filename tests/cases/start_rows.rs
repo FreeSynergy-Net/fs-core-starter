@@ -151,6 +151,7 @@ pub fn new_task() -> Verdict {
         return red("the workflow name did not parse".to_owned());
     };
     let start = ActStart {
+        via: None,
         workflow: name,
         subject: None,
         inputs: match ParamName::parse("title") {

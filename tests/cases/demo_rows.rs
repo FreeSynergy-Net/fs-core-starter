@@ -62,7 +62,7 @@ fn item_press_hands_off() -> Result<&'static str, String> {
     let window = DemoWindow::open()?;
     let before = window.picture();
     match window.press(first_title())? {
-        InputOutcome::HandedOff(request) if request.command.as_str() == "tasks.start" => {}
+        InputOutcome::HandedOff(request) if request.word().as_str() == "tasks.start" => {}
         other => return Err(format!("a hand-off of tasks.start was expected: {other:?}")),
     }
     let handed = window.handed();

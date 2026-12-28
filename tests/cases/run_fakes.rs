@@ -62,6 +62,7 @@ pub fn two_steps(reference: &str) -> Result<PlanRows, String> {
 
 pub fn start(subject: bool) -> Result<ActStart, String> {
     Ok(ActStart {
+        via: None,
         workflow: name(WorkflowName::parse("object.create"))?,
         subject: if subject {
             Some(name(ObjectId::parse(SUBJECT))?)
