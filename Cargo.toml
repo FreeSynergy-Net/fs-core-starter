@@ -12,9 +12,9 @@ publish = ["freesynergy"]
 
 [dependencies]
 # The one command, its answer and the canonical bytes.
-fs-core-command = { version = "0.3.0", registry = "freesynergy" }
+fs-core-command = { version = "0.4.0", registry = "freesynergy" }
 # The checked names (module, program) and the other pure values.
-fs-core-value = { version = "0.3.0", registry = "freesynergy" }
+fs-core-value = { version = "0.4.0", registry = "freesynergy" }
 # The instance socket schema.
 fs-core-contract = { version = "0.1.0", registry = "freesynergy" }
 # The framing of the instance socket and the carried stamp (`Signed`).
@@ -59,12 +59,12 @@ fs-core-object-host = { version = "0.9.0", registry = "freesynergy" }
 fs-objects = { version = "0.9.0", registry = "freesynergy" }
 fs-core-door-client = { version = "0.1.0", registry = "freesynergy" }
 fs-core-door-service = { version = "0.1.0", registry = "freesynergy" }
-fs-core-time = { version = "0.3.0", registry = "freesynergy" }
+fs-core-time = { version = "0.4.0", registry = "freesynergy" }
 tokio = { version = "1", features = ["rt", "rt-multi-thread"] }
 # The language path of the clock rows: the live language view (`LanguageWindow`, `Follower`, `Translated`), the packed texts, the live registry and the tag.
 fs-core-object-text = { version = "0.9.0", registry = "freesynergy" }
 fs-core-object-text-icu = { version = "0.9.0", registry = "freesynergy" }
-fs-core-registry = { version = "0.1.0", registry = "freesynergy" }
+fs-core-registry = { version = "0.4.0", registry = "freesynergy" }
 fs-object-language-tag = { version = "0.1.0", registry = "freesynergy" }
 fs-core-format-path = { version = "0.1.0", registry = "freesynergy" }
 sha2 = "0.10"
