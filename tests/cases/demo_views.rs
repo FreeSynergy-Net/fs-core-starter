@@ -1,6 +1,6 @@
 //! The shared state of the demo window: ONE `Views` adapter that serves the clock views (the real `LanguageClockViews`) AND the status line
 //! (`status-text`, `status-problem`), and the `DemoSink` behind the port `ActionSink` that writes "started: <task title>" into the status line
-//! and asks for a redraw. C9's real workflow start replaces `DemoSink` later; the port stays.
+//! and asks for a redraw. The workflow starter of fs-module-workflow (the generic act call) replaces `DemoSink` later; the port stays.
 //!
 //! Pattern: Adapter (one `Views` over two sources) + Port (`ActionSink`).
 

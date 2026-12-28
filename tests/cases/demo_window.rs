@@ -1,7 +1,7 @@
 //! The demo window on the real path: the real compositor (display kit fakes for the door, the clock and the description source), the real
 //! engine `fs-engine-blinc`, the real language-following clock views of `fs-module-clock-window`, a task page of SAMPLE DATA served by
 //! `FakeModuleLink`, and a `DemoSink` behind the port `ActionSink`. One views adapter serves the clock views AND the status line, so the sink can
-//! write the status text; the sink then asks for a redraw and the harness calls `redraw_all`. C9's workflow start replaces `DemoSink` later.
+//! write the status text; the sink then asks for a redraw and the harness calls `redraw_all`. The workflow starter of fs-module-workflow replaces `DemoSink` later.
 //!
 //! Pattern: Adapter (one `Views` over the clock and the status) + Port (`ActionSink`) + Fixture builder (one window, scripted inputs).
 
