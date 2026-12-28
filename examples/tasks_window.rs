@@ -1,0 +1,241 @@
+//! The LIVE demo window: opens the demo window (menu File > Open/Quit, the four SAMPLE tasks, the clock in the language of the language
+//! object, the status line) in ONE real window of the desktop. Pressing a task hands it to the `DemoSink` (status line `started: <title>`);
+//! Quit or the close button ends it. It needs a display and a graphics adapter; the tasks are SAMPLE DATA.
+//!
+//! Start: `/srv/FreeSynergy/.scratch/c15/start-tasks-window.sh`.
+//!
+//! Pattern: Composition root - the texts and the views of the demo case (`tests/cases/demo_*.rs`, shared by path), the live engine
+//! (`fs-engine-blinc`), the clock thread and the loop; the host port `LiveHost` is implemented by `DemoHost`.
+
+#[path = "../tests/cases/demo_views.rs"]
+mod demo_views;
+#[path = "../tests/cases/demo_window_text.rs"]
+pub mod demo_window_text;
+
+/// The path the views of the demo case read their texts from.
+mod runner {
+    pub use crate::demo_window_text;
+}
+
+use std::sync::atomic::AtomicBool;
+use std::sync::{Arc, Mutex};
+
+use fs_compositor::compose::ComposeSettings;
+use fs_compositor::description::{KnownBlocks, ReadLimits, read_description};
+use fs_compositor::windows::{Compositor, CompositorLimits, Connection, Parts, PortSet};
+use fs_compositor_contract::{
+    ActorRef, Engine, EngineEvent, EventCursor, FrontendRef, OpenWindow, WindowRef,
+};
+use fs_compositor_kit::{
+    FakeClock, FakeDescriptionSource, FakeDoor, FakeModuleLink, FakeNonceSource, RecordingDraw,
+    SharedLink,
+};
+use fs_compositor_sources::{Admitted, FormData, ModuleName, Need};
+use fs_core_engine_contract::{BlockName, ConnectionAudience, DrawTarget, Gesture, RawInput};
+use fs_core_object_text::{LanguageChoice, LanguageOwner};
+use fs_core_registry::live::{Owner, Revision};
+use fs_core_value::{PartyKind, PersonRef, Reference};
+use fs_engine_blinc::live::{LiveHost, LiveWindow, Presenting, WindowConfig, desktop_size};
+use fs_engine_blinc::{BlincEngine, WindowRaster};
+use fs_module_clock_window::LanguageClockViews;
+use fs_object_language_tag::Language;
+
+use demo_views::{DemoSink, DemoViews, SharedDemo, Status};
+use demo_window_text::{
+    DESCRIPTION, ENGINE_BLOCKS, FIRST_STATUS, PLACE_BLOCKS, TASK_FORM, sample_page,
+};
+
+/// The size of the demo window.
+const SIZES: [(u32, u32); 1] = [(800, 600)];
+
+type Ports = PortSet<
+    FakeDescriptionSource,
+    FakeDoor,
+    FakeClock,
+    Connection<RecordingDraw<BlincEngine<WindowRaster>>>,
+    SharedLink,
+    DemoSink,
+    FakeNonceSource,
+    SharedDemo,
+>;
+
+fn reference(text: &str) -> Reference {
+    Reference::parse(text).expect("a valid reference")
+}
+
+fn host_owner() -> Owner {
+    Owner::new("fs-object-host")
+}
+
+/// The demo over the real compositor and the live engine: the window opens in the first build of the loop.
+struct DemoHost {
+    compositor: Compositor<Ports>,
+    views: Arc<DemoViews>,
+    person: PersonRef,
+    frontend: FrontendRef,
+    window: Option<(WindowRef, DrawTarget)>,
+    cursor: EventCursor,
+}
+
+impl DemoHost {
+    fn new() -> Result<Self, String> {
+        let known = KnownBlocks::from_names(PLACE_BLOCKS).map_err(|e| format!("{e:?}"))?;
+        let described = read_description(DESCRIPTION, &known, ReadLimits::default())
+            .map_err(|e| format!("the description is refused: {e:?}"))?;
+        let frontend = FrontendRef(reference("urn:fs:frontend:tasks-window:1"));
+        let source = FakeDescriptionSource::new().with(frontend.clone(), described);
+        let blocks = ENGINE_BLOCKS
+            .iter()
+            .map(|b| BlockName::parse(b).expect("a block name"))
+            .collect();
+        let tag = desktop_language();
+        let language = Language::parse(tag).map_err(|why| format!("{tag}: {why:?}"))?;
+        let first = LanguageOwner::new(LanguageChoice::new(language, "auto"), Revision(1));
+        let clock = LanguageClockViews::new(host_owner(), None, "mono".to_owned(), || 0);
+        clock.apply(&host_owner(), first.snapshot());
+        let views = Arc::new(DemoViews {
+            clock,
+            status: Mutex::new(Status {
+                text: FIRST_STATUS.to_owned(),
+                problem: false,
+            }),
+            redraw: AtomicBool::new(false),
+        });
+        let link = Arc::new(FakeModuleLink::new());
+        link.admit_everywhere(
+            Admitted {
+                module: ModuleName::parse("tasks").expect("a module name"),
+                need: Need::at_least(1),
+            },
+            1,
+            vec![FormData {
+                form: reference(TASK_FORM),
+                pages: vec![sample_page().into_bytes()],
+            }],
+        );
+        let parts = Parts {
+            descriptions: source,
+            door: FakeDoor::new(),
+            clock: FakeClock::new(),
+            draw: Connection::new(
+                RecordingDraw::new(BlincEngine::new(WindowRaster), blocks),
+                ConnectionAudience::Compositor,
+            ),
+            link: SharedLink(link),
+            sink: DemoSink {
+                views: views.clone(),
+                handed: Arc::new(Mutex::new(Vec::new())),
+            },
+            ids: FakeNonceSource::new(),
+            views: SharedDemo(views.clone()),
+        };
+        let person = PersonRef {
+            id: reference("urn:uuid:0190a000-0000-7000-8000-000000000001"),
+            kind: PartyKind::Person,
+            frozen_copy: None,
+        };
+        Ok(Self {
+            compositor: Compositor::new(
+                parts,
+                CompositorLimits::standard(),
+                ComposeSettings::standard(),
+            ),
+            views,
+            person,
+            frontend,
+            window: None,
+            cursor: EventCursor::first(),
+        })
+    }
+
+    /// Reads the events since the last build: true when the window was closed (by Quit or the close button of the demo).
+    fn closed(&mut self) -> Result<bool, String> {
+        let batch = self
+            .compositor
+            .as_subject(self.person.clone())
+            .events(self.cursor)
+            .map_err(|e| format!("events: {:?}", e.code()))?;
+        self.cursor = batch.next;
+        let mine = self.window.map(|(window, _)| window);
+        Ok(batch.events.into_iter().any(|event| {
+            matches!(event, EngineEvent::WindowClosed { window, .. } if Some(window) == mine)
+        }))
+    }
+}
+
+impl LiveHost for DemoHost {
+    fn open(&mut self) -> Result<(), String> {
+        let window = self
+            .compositor
+            .as_subject(self.person.clone())
+            .open(OpenWindow::new(
+                self.frontend.clone(),
+                ActorRef(self.person.clone()),
+            ))
+            .map_err(|e| format!("the window does not open: {:?}", e.code()))?;
+        let target = WindowRaster::latest().ok_or("the window was not presented")?;
+        self.window = Some((window, target));
+        Ok(())
+    }
+
+    fn redraw(&mut self) -> Result<Presenting, String> {
+        // the answer of the clock thread and of the sink is taken now: the window is drawn again anyway (an element is shown once)
+        self.views.take_redraw();
+        if self.closed()? {
+            return Ok(Presenting::Close);
+        }
+        let redrawn = self
+            .compositor
+            .as_subject(self.person.clone())
+            .redraw_all()
+            .map_err(|e| format!("the redraw is refused: {:?}", e.code()))?;
+        if redrawn.failed.is_empty() {
+            Ok(Presenting::Keep)
+        } else {
+            Err(format!("a window did not redraw: {:?}", redrawn.failed))
+        }
+    }
+
+    fn input(&mut self, target: DrawTarget, raw: RawInput) -> bool {
+        let Some((window, known)) = self.window else {
+            return false;
+        };
+        if known != target {
+            return false;
+        }
+        let moved = matches!(raw.gesture, Gesture::Move(_));
+        if let Err(why) = self
+            .compositor
+            .as_subject(self.person.clone())
+            .input(window, raw)
+        {
+            eprintln!("demo window: the input is refused: {:?}", why.code());
+            return false;
+        }
+        !moved
+    }
+}
+
+/// The language of the desktop for the window: `de` when `LANG` says German, else `en`.
+fn desktop_language() -> &'static str {
+    let lang = std::env::var("LANG").unwrap_or_default();
+    if lang.starts_with("de") { "de" } else { "en" }
+}
+
+fn main() {
+    let run = || -> Result<(), String> {
+        let host = DemoHost::new()?;
+        let (width, height) = desktop_size(&SIZES);
+        let config = WindowConfig {
+            title: "FreeSynergy Tasks (SAMPLE DATA)".to_owned(),
+            width,
+            height,
+            ..WindowConfig::default()
+        };
+        LiveWindow::run(config, host)
+    };
+    if let Err(why) = run() {
+        eprintln!("demo window: {why}");
+        std::process::exit(1);
+    }
+}
