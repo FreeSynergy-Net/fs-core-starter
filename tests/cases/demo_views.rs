@@ -5,7 +5,7 @@
 //! Pattern: Adapter (one `Views` over two sources) + Port (`ActionSink`).
 
 use fs_core_compositor::description::Name;
-use fs_core_compositor::windows::{ActionRequest, ActionSink, Actor, Views};
+use fs_core_compositor::windows::{ActionAnswer, ActionRequest, ActionSink, Actor, Views};
 use fs_core_compositor_contract::{EngineCode, EngineRefusal, refuse};
 use fs_core_compositor_sources::Caller;
 use fs_core_value::PersonRef;
@@ -83,7 +83,7 @@ impl ActionSink for DemoSink {
         _subject: &PersonRef,
         _actor: &Actor,
         request: ActionRequest,
-    ) -> Result<(), EngineRefusal> {
+    ) -> Result<ActionAnswer, EngineRefusal> {
         let title = request
             .record
             .as_ref()
@@ -95,7 +95,7 @@ impl ActionSink for DemoSink {
             .push(request);
         if let Some(title) = title {
             self.views.say(format!("started: {title}"), false);
-            Ok(())
+            Ok(ActionAnswer::Done)
         } else {
             self.views.say("no such task".to_owned(), true);
             Err(refuse(EngineCode::TargetUnknown))

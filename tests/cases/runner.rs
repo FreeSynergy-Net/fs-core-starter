@@ -21,24 +21,10 @@ mod demo_window;
 mod demo_window_text;
 #[path = "door.rs"]
 mod door;
-#[path = "files_host.rs"]
-mod files_host;
-#[path = "files_links.rs"]
-mod files_links;
-#[path = "files_rig.rs"]
-mod files_rig;
-#[path = "files_tree.rs"]
-mod files_tree;
-#[path = "files_tree_linux.rs"]
-mod files_tree_linux;
-#[path = "files_tree_rig.rs"]
-mod files_tree_rig;
 #[path = "groups_clock.rs"]
 mod groups_clock;
 #[path = "groups_decisions.rs"]
 mod groups_decisions;
-#[path = "groups_files.rs"]
-mod groups_files;
 #[path = "groups_install.rs"]
 mod groups_install;
 #[path = "groups_more.rs"]
@@ -169,7 +155,6 @@ pub fn main() {
         &groups_platform::ROWS,
         &groups_platform_shape::ROWS,
         &groups_surfaces::ROWS,
-        &groups_files::ROWS,
         &groups_decisions::ROWS,
         &listing::ROWS,
         &demo_rows::ROWS,
