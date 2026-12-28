@@ -35,7 +35,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers libvulkan1 fonts-dejavu-core fonts-noto-core jq
       # setup-rust also applies .fs/ci-patch.toml (patch by sha) before it fetches, on unreviewed/* branches
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@b420920001399855b2515a2f1a58ecdd7637c600
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@07eef3e2883abc94a9e9ce7e892827115413bd14
         if: steps.rows.outputs.present == 'true'
         with:
           toolchain: pinned
