@@ -95,3 +95,22 @@ fn maker_empty_set_is_fine() {
             .is_empty()
     );
 }
+
+#[test]
+fn maker_cycle_names_a_module_on_the_cycle_not_one_that_only_needs_it() {
+    let err = Makers::order(vec![
+        fake("a", &["b"]),
+        fake("b", &["c"]),
+        fake("c", &["b"]),
+    ])
+    .err()
+    .unwrap();
+    let MakerError::Cycle(name) = err else {
+        panic!("a cycle was expected");
+    };
+    assert!(
+        name.as_str() == "b" || name.as_str() == "c",
+        "named {}",
+        name.as_str()
+    );
+}

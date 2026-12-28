@@ -10,7 +10,9 @@ use fs_core_connector::{
     Answer, Audit, CallError, Checker, Client, ConnectionFacts, Handler, Signed,
 };
 use fs_core_contract::ConnectionId;
-use fs_core_starter::{LinkRefused, MakeRefused, Maker, Serves, Start, link};
+use fs_core_starter::{
+    LinkAllRefused, LinkRefused, MakeRefused, Maker, Serves, Start, link, link_all,
+};
 use fs_core_value::{CheckedName, ModuleName};
 
 struct Seen;
@@ -143,4 +145,77 @@ fn maker_link_a_maker_that_declines_links_nothing() {
         refused,
         LinkRefused::Make(MakeRefused("declined"))
     ));
+}
+
+fn boxed(refuse: bool, key: &str, needs: &[&str]) -> Box<dyn Serves<Seen>> {
+    Box::new(EchoMaker {
+        key: ModuleName::parse(key).expect("a test name is a kebab word"),
+        none: needs
+            .iter()
+            .map(|n| ModuleName::parse(n).expect("a test name is a kebab word"))
+            .collect(),
+        refuse,
+    })
+}
+
+fn folder(name: &ModuleName) -> PathBuf {
+    PathBuf::from(format!("{}-folder", name.as_str()))
+}
+
+#[test]
+fn maker_link_all_makes_the_modules_in_needs_order_each_on_its_own_connection() {
+    let made = link_all(
+        vec![
+            boxed(false, "packages", &["person"]),
+            boxed(false, "person", &[]),
+        ],
+        &folder,
+        &|| Rule,
+        &|| Box::new(Quiet),
+    )
+    .unwrap();
+    let names: Vec<&str> = made.iter().map(|(n, _)| n.as_str()).collect();
+    assert_eq!(names, ["person", "packages"]);
+    for (_, linked) in made {
+        let mut client = Client::connect(linked.link).unwrap();
+        let ok = stamp(client.connection(), std::process::id());
+        assert_eq!(client.call(Some(ok), b"hi".to_vec()).unwrap(), b"hi");
+        drop(client);
+        assert!(linked.served.join().unwrap().is_ok());
+    }
+}
+
+#[test]
+fn maker_link_all_a_module_that_declines_stops_the_set() {
+    let refused = link_all(
+        vec![
+            boxed(false, "person", &[]),
+            boxed(true, "packages", &["person"]),
+        ],
+        &folder,
+        &|| Rule,
+        &|| Box::new(Quiet),
+    )
+    .err()
+    .unwrap();
+    assert!(matches!(
+        refused,
+        LinkAllRefused::Module {
+            why: LinkRefused::Make(_),
+            ..
+        }
+    ));
+}
+
+#[test]
+fn maker_link_all_a_set_without_order_links_nothing() {
+    let refused = link_all(
+        vec![boxed(false, "one", &["two"]), boxed(false, "two", &["one"])],
+        &folder,
+        &|| Rule,
+        &|| Box::new(Quiet),
+    )
+    .err()
+    .unwrap();
+    assert!(matches!(refused, LinkAllRefused::Order(_)));
 }

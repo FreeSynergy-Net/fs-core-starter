@@ -97,8 +97,7 @@ impl<M: Maker> Makers<M> {
                         .all(|needed| made.iter().any(|&done| makers[done].key() == needed))
             });
             let Some(next) = ready else {
-                let stuck = (0..makers.len()).find(|at| !made.contains(at)).unwrap_or(0);
-                return Err(MakerError::Cycle(makers[stuck].key().clone()));
+                return Err(MakerError::Cycle(on_a_cycle(&makers, &made)));
             };
             made.push(next);
         }
@@ -111,5 +110,28 @@ impl<M: Maker> Makers<M> {
     #[must_use]
     pub fn in_order(&self) -> &[M] {
         &self.ordered
+    }
+}
+
+/// A module that lies ON a cycle of the modules not yet made: every such module has a need that is not made either, so walking from
+/// one to an unmade need must meet a module twice, and that module is on the cycle (a module that only needs a cycle is not named).
+fn on_a_cycle<M: Maker>(makers: &[M], made: &[usize]) -> ModuleName {
+    let unmade = |name: &ModuleName| {
+        makers
+            .iter()
+            .position(|m| m.key() == name)
+            .filter(|at| !made.contains(at))
+    };
+    let mut at = (0..makers.len()).find(|n| !made.contains(n)).unwrap_or(0);
+    let mut path: Vec<usize> = Vec::new();
+    loop {
+        if path.contains(&at) {
+            return makers[at].key().clone();
+        }
+        path.push(at);
+        match makers[at].needs().iter().find_map(unmade) {
+            Some(next) => at = next,
+            None => return makers[at].key().clone(),
+        }
     }
 }
