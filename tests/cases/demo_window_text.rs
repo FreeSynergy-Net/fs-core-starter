@@ -1,5 +1,5 @@
 //! The text of the tasks window and its SAMPLE DATA: the forms description of fs-tasks (`tasks/T1-task-list.toml`, a copy of fs-tasks
-//! 8b05f4b7) and the page of four sample tasks that the fake module link of the display kit serves. The tasks are NOT real data: no task
+//! ab703a62 (the list is a table)) and the page of four sample tasks that the fake module link of the display kit serves. The tasks are NOT real data: no task
 //! module is wired to the new compositor yet, and the window says so in its status line.
 //!
 //! Pattern: Fixture builder - constants for the description and the sample page, one list of the sample tasks for the sink.
@@ -7,10 +7,11 @@
 use std::fmt::Write;
 
 /// The blocks the description may name as places (and as frames).
-pub const PLACE_BLOCKS: [&str; 7] = [
+pub const PLACE_BLOCKS: [&str; 8] = [
     "app-window",
     "workbench",
     "list",
+    "table",
     "detail-page",
     "partial-notice",
     "empty-state",
