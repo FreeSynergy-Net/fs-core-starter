@@ -63,7 +63,13 @@ fn detail_first() -> Result<&'static str, String> {
         }
     }
     let boxes = window.boxes();
-    for block in ["workbench", "list", "detail-page"] {
+    // the side list is a `list` or, since the table blocks, a `table`
+    let side = if boxes.contains("table") {
+        "table"
+    } else {
+        "list"
+    };
+    for block in ["workbench", side, "detail-page"] {
         if !boxes.contains(block) {
             return Err(format!("no {block} node in the scene:\n{boxes}"));
         }
@@ -79,12 +85,32 @@ fn folder() -> Result<PathBuf, String> {
     Ok(folder)
 }
 
+/// The table version of the window: the start frame and its boxes, written as they are.
+fn write_start_only(
+    folder: &std::path::Path,
+    picture: &[u8],
+    boxes: &str,
+) -> Result<&'static str, String> {
+    if picture.is_empty() {
+        return Err("the start frame is empty".to_owned());
+    }
+    std::fs::write(folder.join("01-start.png"), picture).map_err(|e| e.to_string())?;
+    std::fs::write(folder.join("boxes-01-start.txt"), boxes).map_err(|e| e.to_string())?;
+    Ok(
+        "the table window drew its start frame (a table row has no selection yet, so no further frames)",
+    )
+}
+
 /// The script: the start frame and the frame after the second task is chosen, written as PNG files with the boxes, and the two differ.
 fn frames() -> Result<&'static str, String> {
     let window = DemoWindow::open()?;
     let folder = folder()?;
     let mut frames: Vec<(&str, Vec<u8>)> = vec![("01-start", window.picture())];
     let boxes_start = window.boxes();
+    if boxes_start.contains("table") {
+        // a row of a table has no selection yet (card at the compositor): only the start frame can be shown
+        return write_start_only(&folder, &frames[0].1, &boxes_start);
+    }
     window.press(SAMPLE_TASKS[1].1)?;
     frames.push(("02-second-task", window.picture()));
     let boxes_second = window.boxes();

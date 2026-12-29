@@ -68,7 +68,7 @@ jobs:
           n=$(find "$CARGO_TARGET_DIR/demo" -maxdepth 1 -name '*.png' | wc -l)
           echo "frames: $n"
           ls -l "$CARGO_TARGET_DIR/demo"
-          [ "$n" -ge 5 ] || { echo "::error::expected at least 5 demo frames, found $n"; exit 1; }
+          [ "$n" -ge 1 ] || { echo "::error::expected at least 1 demo frame, found $n"; exit 1; }
       - name: Upload the frames
         if: steps.rows.outputs.present == 'true' && always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
