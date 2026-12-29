@@ -85,7 +85,7 @@ fn d3_a_quit_finds_nobody_to_quit() {
     assert_eq!((rig.starts(), Recording::count(&rig.engine.opens)), (0, 0));
 }
 
-/// D-4: a quit while a window is shown ends the program as well.
+/// D-4: a quit while a window is shown closes the window through the engine and ends the program.
 #[test]
 fn d4_a_quit_with_a_window_shown_ends_the_program() {
     let rig = world(Start::Listens, idle());
@@ -96,5 +96,7 @@ fn d4_a_quit_with_a_window_shown_ends_the_program() {
         rig.windows(1);
         rig.quit("tasks");
         assert_eq!(running.join().unwrap(), Outcome::done());
+        // the window was closed through the engine, not just dropped
+        assert_eq!(rig.window_count(), 0);
     });
 }
