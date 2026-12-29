@@ -31,11 +31,14 @@ use fs_compositor_kit::{
     SharedLink,
 };
 use fs_compositor_sources::{Admitted, FormData, ModuleName, Need};
-use fs_core_engine_contract::{BlockName, ConnectionAudience, DrawTarget, Gesture, RawInput};
+use fs_core_engine_contract::{
+    BlockName, ConnectionAudience, DisplayText, DrawTarget, EngineFailure, Gesture, Presenting,
+    RawInput, SceneRefusal, WindowHost, WindowSpec, engine_failed,
+};
 use fs_core_object_text::{LanguageChoice, LanguageOwner};
 use fs_core_registry::live::{Owner, Revision};
 use fs_core_value::{PartyKind, PersonRef, Reference};
-use fs_engine_blinc::live::{LiveHost, LiveWindow, Presenting, WindowConfig, desktop_size};
+use fs_engine_blinc::live::{LiveWindow, desktop_size};
 use fs_engine_blinc::{BlincEngine, WindowRaster};
 use fs_module_clock_window::LanguageClockViews;
 use fs_object_language_tag::Language;
@@ -171,8 +174,8 @@ impl DemoHost {
     }
 }
 
-impl LiveHost for DemoHost {
-    fn open(&mut self) -> Result<(), String> {
+impl DemoHost {
+    fn try_open(&mut self) -> Result<(), String> {
         let window = self
             .compositor
             .as_subject(self.person.clone())
@@ -186,7 +189,7 @@ impl LiveHost for DemoHost {
         Ok(())
     }
 
-    fn redraw(&mut self) -> Result<Presenting, String> {
+    fn try_redraw(&mut self) -> Result<Presenting, String> {
         // the answer of the clock thread and of the sink is taken now: the window is drawn again anyway (an element is shown once)
         self.views.take_redraw();
         if self.closed()? {
@@ -202,6 +205,22 @@ impl LiveHost for DemoHost {
         } else {
             Err(format!("a window did not redraw: {:?}", redrawn.failed))
         }
+    }
+}
+
+/// The words of a failure go to standard error; the port gets the coded one.
+fn failed(why: &str) -> SceneRefusal {
+    eprintln!("live window: {why}");
+    engine_failed(EngineFailure::Other)
+}
+
+impl WindowHost for DemoHost {
+    fn open(&mut self) -> Result<(), SceneRefusal> {
+        self.try_open().map_err(|why| failed(&why))
+    }
+
+    fn redraw(&mut self) -> Result<Presenting, SceneRefusal> {
+        self.try_redraw().map_err(|why| failed(&why))
     }
 
     fn input(&mut self, target: DrawTarget, raw: RawInput) -> bool {
@@ -234,13 +253,9 @@ fn main() {
     let run = || -> Result<(), String> {
         let host = DemoHost::new()?;
         let (width, height) = desktop_size(&SIZES);
-        let config = WindowConfig {
-            title: "FreeSynergy Tasks (SAMPLE DATA)".to_owned(),
-            width,
-            height,
-            ..WindowConfig::default()
-        };
-        LiveWindow::run(config, host)
+        let title = DisplayText::new("FreeSynergy Tasks (SAMPLE DATA)").map_err(|why| format!("{why:?}"))?;
+        let spec = WindowSpec::new(title, width, height, false).map_err(|why| format!("{why:?}"))?;
+        LiveWindow::run(&spec, host).map_err(|why| format!("{why:?}"))
     };
     if let Err(why) = run() {
         eprintln!("demo window: {why}");
