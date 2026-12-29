@@ -1,0 +1,82 @@
+[package]
+name = "fs-core-starter"
+description = "The starter: takes one input, hands it to its format, asks the module host to start what is needed, hands Render to the compositor or Act to the workflow host"
+version = "0.1.0"
+authors = ["FreeSynergy <support@freesynergy.net>"]
+edition = "2024"
+license = "MIT OR Apache-2.0"
+rust-version = "1.95"
+repository = "https://github.com/FreeSynergy-Net/fs-core-starter"
+readme = "README.md"
+publish = ["freesynergy"]
+
+[dependencies]
+# The one command, its answer and the canonical bytes.
+fs-core-command = { version = "0.4.0", registry = "freesynergy" }
+# The checked names (module, program) and the other pure values.
+fs-core-value = { version = "0.4.0", registry = "freesynergy" }
+# The instance socket schema.
+fs-connection-local-contract = { version = "0.1.0", registry = "freesynergy" }
+# The framing of the instance socket and the carried stamp (`Signed`).
+fs-connection-local = { version = "0.1.0", registry = "freesynergy" }
+# The OS facts: the private runtime folder, the trusted path of a package folder.
+fs-core-os = { version = "0.1.0", registry = "freesynergy" }
+# The module host: it starts what a program needs.
+fs-core-module = { version = "0.1.0", registry = "freesynergy" }
+# The entry contract of the display: the six words. Never the drawing parts.
+fs-compositor-contract = { version = "0.1.0", registry = "freesynergy" }
+# The formats: the starter knows no notation itself.
+fs-core-format-command-line = { version = "0.1.0", registry = "freesynergy" }
+fs-format-fsp = { version = "0.1.0", registry = "freesynergy" }
+# The instance message of the contract.
+capnp = "0.27"
+# Open once without following a link, ask the open handle.
+rustix = { version = "1", default-features = false, features = ["fs", "std", "process", "time"] }
+
+[dev-dependencies]
+# The fake compositor of the display kit.
+fs-compositor-kit = { version = "0.1.0", registry = "freesynergy" }
+# The other notations, for the rows that compare the same command in four notations.
+fs-core-format-markdown = { version = "0.1.0", registry = "freesynergy" }
+fs-core-format-html = { version = "0.1.0", registry = "freesynergy" }
+fs-core-format-target = { version = "0.1.0", registry = "freesynergy" }
+fs-core-format-mcp = { version = "0.1.0", registry = "freesynergy" }
+fs-core-format-workflow = { version = "0.1.0", registry = "freesynergy" }
+fs-workflow-runner = { version = "0.5.0", registry = "freesynergy" }
+fs-workflow-act = { version = "0.5.0", registry = "freesynergy" }
+fs-workflow-act-handler = { version = "0.5.0", registry = "freesynergy" }
+fs-workflow-starter = { version = "0.5.0", registry = "freesynergy" }
+# The window of the clock: the real compositor behind its ports (fakes of the kit) and the real engine, for the rows clock-window and clock-live-time.
+fs-compositor = { version = "0.1.0", registry = "freesynergy" }
+fs-core-engine-contract = { version = "0.1.0", registry = "freesynergy" }
+fs-engine-blinc = { version = "0.0.1", registry = "freesynergy" }
+fs-core-format-reader = { version = "0.1.0", registry = "freesynergy" }
+fs-core-door-wiring-kit = { version = "0.1.0", registry = "freesynergy" }
+# The object host behind the real door client, for the rows rec-create and rec-list: the host and its serving layer, the store, the real
+# door client and minter (the epoch event opens writes), and a runtime for the store.
+fs-core-object-serve = { version = "0.9.0", registry = "freesynergy" }
+fs-core-object-host = { version = "0.9.0", registry = "freesynergy" }
+fs-objects = { version = "0.9.0", registry = "freesynergy" }
+fs-core-door-client = { version = "0.1.0", registry = "freesynergy" }
+fs-core-door-service = { version = "0.1.0", registry = "freesynergy" }
+fs-core-time = { version = "0.4.0", registry = "freesynergy" }
+tokio = { version = "1", features = ["rt", "rt-multi-thread"] }
+# The language path of the clock rows: the live language view (`LanguageWindow`, `Follower`, `Translated`), the packed texts, the live registry and the tag.
+fs-core-object-text = { version = "0.9.0", registry = "freesynergy" }
+fs-core-object-text-icu = { version = "0.9.0", registry = "freesynergy" }
+fs-core-registry = { version = "0.4.0", registry = "freesynergy" }
+fs-object-language-tag = { version = "0.1.0", registry = "freesynergy" }
+fs-core-format-path = { version = "0.1.0", registry = "freesynergy" }
+sha2 = "0.10"
+fs-compositor-sources = { version = "0.1.0", registry = "freesynergy" }
+# The views of the clock window: the language-following adapter of the clock module, not a fake.
+fs-module-clock-window = { version = "0.1.0", registry = "freesynergy" }
+tempfile = "3"
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+
+[[test]]
+name = "cases"
+harness = false

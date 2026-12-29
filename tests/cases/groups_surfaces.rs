@@ -1,0 +1,126 @@
+//! Group `surfaces-`: ONE command written as a command line, a markdown link, an `<fs-object>`, a program file, a workflow step and an
+//! MCP call must give the SAME Command request byte for byte, with names from the synonym catalog. The four readers that exist run for
+//! real (they reuse the rows of the notations); the workflow step reader and the MCP reader do not exist, so their rows are red and no
+//! fake stands in.
+//!
+//! Pattern: Table of rows - one function per row, listed in `ROWS`.
+
+use crate::runner::install::Install;
+use crate::runner::notations;
+use crate::runner::rows::{Row, not_wired};
+
+/// The rows of the group.
+pub const ROWS: [Row; 27] = [
+    Row {
+        id: "surfaces-command-line-program-file",
+        check: crate::runner::rows::case5_same_bytes,
+    },
+    Row {
+        id: "surfaces-markdown-link",
+        check: |_| notations::markdown(),
+    },
+    Row {
+        id: "surfaces-fs-object",
+        check: |_| notations::html(),
+    },
+    Row {
+        id: "surfaces-workflow-step",
+        check: |_: &Install| crate::runner::lists_mcp::workflow_step(),
+    },
+    Row {
+        id: "surfaces-mcp-call",
+        check: |_: &Install| crate::runner::lists_mcp::mcp_call(),
+    },
+    Row {
+        id: "surfaces-synonym-names",
+        check: |_: &Install| crate::runner::synonym_rows::synonym_names(),
+    },
+    Row {
+        id: "surfaces-list-one-item-bytes",
+        check: |_: &Install| crate::runner::lists::one_item_bytes(),
+    },
+    Row {
+        id: "surfaces-list-order-kept",
+        check: |_: &Install| crate::runner::lists::order_kept(),
+    },
+    Row {
+        id: "surfaces-list-empty-vs-absent",
+        check: |_: &Install| crate::runner::lists::empty_vs_absent(),
+    },
+    Row {
+        id: "surfaces-list-limits",
+        check: |_: &Install| crate::runner::lists::limits(),
+    },
+    Row {
+        id: "surfaces-list-workflow-step",
+        check: |_: &Install| crate::runner::lists_mcp::list_workflow_step(),
+    },
+    Row {
+        id: "surfaces-list-mcp-call",
+        check: |_: &Install| crate::runner::lists_mcp::list_mcp_call(),
+    },
+    Row {
+        id: "surfaces-list-kind-mixed",
+        check: |_: &Install| crate::runner::lists::kind_mixed(),
+    },
+    Row {
+        id: "surfaces-list-stamp-vector",
+        check: |_: &Install| crate::runner::caps::stamp_vector(),
+    },
+    Row {
+        id: "surfaces-list-one-write-form",
+        check: |_: &Install| crate::runner::lists::one_write_form(),
+    },
+    Row {
+        id: "surfaces-list-one-cap",
+        check: |_: &Install| crate::runner::caps::one_cap(),
+    },
+    Row {
+        id: "surfaces-list-old-client",
+        check: |_: &Install| crate::runner::caps::old_client(),
+    },
+    Row {
+        id: "surfaces-context-ref-typed",
+        check: |_: &Install| crate::runner::context_refs::typed(),
+    },
+    Row {
+        id: "surfaces-context-ref-not-sniffed",
+        check: |_: &Install| crate::runner::lists::not_sniffed(),
+    },
+    Row {
+        id: "surfaces-context-ref-forward-refused",
+        check: |_: &Install| crate::runner::context_refs::forward_refused(),
+    },
+    Row {
+        id: "surfaces-context-ref-unresolved-refused",
+        check: |_: &Install| crate::runner::run_refs::unresolved_refused(),
+    },
+    Row {
+        id: "surfaces-context-ref-secret-refused",
+        check: |_: &Install| crate::runner::run_refs::secret_refused(),
+    },
+    Row {
+        id: "surfaces-context-ref-name-rule-both-ways",
+        check: |_: &Install| {
+            not_wired(
+                "every step id the sheet accepts parses in `.step.<id>.x` and every `StepName` is a valid sheet step id (needs the value crate and the workflow sheet)",
+            )
+        },
+    },
+    Row {
+        id: "surfaces-context-ref-subject-text",
+        check: |_: &Install| crate::runner::context_refs::subject_text(),
+    },
+    Row {
+        id: "surfaces-context-ref-subject-resolves",
+        check: |_: &Install| crate::runner::run_refs::subject_resolves(),
+    },
+    Row {
+        id: "surfaces-context-ref-only-in-value",
+        check: |_: &Install| crate::runner::context_refs::only_in_value(),
+    },
+    Row {
+        id: "surfaces-context-ref-one-spelling",
+        check: |_: &Install| crate::runner::context_refs::one_spelling(),
+    },
+];

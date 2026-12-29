@@ -1,0 +1,14 @@
+# fs-core-starter
+
+The starter of the new core. It takes ONE input, hands it to its format, finds the owner of the target, asks the module host to start what is needed, hands `Render` to the compositor or `Act` to the workflow host, and writes the output through the format. It knows no notation itself and holds no drawing crate or engine.
+
+1. Input: `fs-core-starter tasks`, the call name `fs-tasks`, or any `fs:` text (`fs-core-starter 'fs:tasks.new-task?title=x'`). The command-line format reads it; the starter only turns a bare program name into `fs:program/<name>`. `--dev-install <folder>` names the development install folder (never the working directory).
+2. Act (case 2): the command goes to the workflow host through the port `ActPort`, with the stamp the door gave; the answer is written with `answer_lines`. No compositor is called.
+3. Render (cases 1 and 3): the package folder `<install folder>/<program>` is opened once without following a link (owner is this user, not writable by others), `program.toml` is read (at most 64 KiB) and given to the program-file format, the start frontend is resolved from the file, the modules of the file are started through the module host, and one window is opened through the compositor contract. A second start of the same program connects to `<runtime dir>/<program>.window.sock` (schema `instance.capnp`, one framed message each way, the runtime folder must be private) and ends; the window is raised. A start of another program while the compositor holds a window is opened with `open_target` of the same compositor.
+4. Exit codes: 0 ok, 1 failed, 2 syntax (`<format>-syntax`), 3 `word-unknown`, 4 forbidden (the door's code), 5 program not installed, 6 module cannot start, 7 window ended against the contract.
+
+Ports (the real ones are other repos): `StampSource` (the door client of `fs-core-door`: carries stamps, names the actor; the starter never mints), `Names` (how the compositor writes a reference to a program's frontend), `ActPort` (the workflow host). The binary wires none of them yet (`unwired`; a refusal `not-wired` exits 1): everything behind a missing part is refused with a code.
+
+Left out on purpose: frontend choice, look, layouts, settings windows, MCP wiring, notices, first start, the update hook (the module host has it), sample data (a module does), the service log, packaging, `--check-system`, the version check of `requires` in the program file, rendering anything but a program, and handing a start of another program to a compositor in ANOTHER process.
+
+This crate names no `fs-kernel-*` and no `fs-lib-*` crate as a dependency. Known remaining: the connector crates and the compositor contract depend on `fs-kernel-types`, so it is in the lock file through them; the one dev-dependency on it is for the test values the display contract demands.
