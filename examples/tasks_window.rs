@@ -5,7 +5,7 @@
 //! Start: `/srv/FreeSynergy/.scratch/c15/start-tasks-window.sh`.
 //!
 //! Pattern: Composition root - the texts and the views of the demo case (`tests/cases/demo_*.rs`, shared by path), the live engine
-//! (`fs-engine-blinc`), the clock thread and the loop; the host port `LiveHost` is implemented by `DemoHost`.
+//! (`fs-engine-blinc`), the clock thread and the loop; the host port `WindowHost` is implemented by `DemoHost`.
 
 #[path = "../tests/cases/demo_views.rs"]
 mod demo_views;

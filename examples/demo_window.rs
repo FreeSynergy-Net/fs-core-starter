@@ -5,12 +5,12 @@
 //! Start: `/srv/FreeSynergy/.scratch/c14/start-demo-window.sh`.
 //!
 //! Pattern: Composition root - the texts and the views of the demo case (`tests/cases/demo_*.rs`, shared by path), the live engine
-//! (`fs-engine-blinc`), the clock thread and the loop; the host port `LiveHost` is implemented by `DemoHost`.
+//! (`fs-engine-blinc`), the clock thread and the loop; the host port `WindowHost` is implemented by `DemoHost`.
 
-#[path = "../tests/cases/demo_views.rs"]
-mod demo_views;
 #[path = "../tests/cases/demo_days.rs"]
 mod demo_days;
+#[path = "../tests/cases/demo_views.rs"]
+mod demo_views;
 #[path = "../tests/cases/demo_window_text.rs"]
 pub mod demo_window_text;
 
