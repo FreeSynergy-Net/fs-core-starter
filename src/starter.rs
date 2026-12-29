@@ -9,8 +9,8 @@ use std::path::Path;
 use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
 
-use fs_core_command::{CommandAnswer, Mode, Refusal};
 use fs_compositor_contract::Engine;
+use fs_core_command::{CommandAnswer, Mode, Refusal};
 use fs_core_format_command_line::answer_lines;
 use fs_core_module::run::ModuleHost;
 use fs_core_value::ProgramName;

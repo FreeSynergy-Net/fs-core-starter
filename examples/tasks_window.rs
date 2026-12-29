@@ -253,8 +253,10 @@ fn main() {
     let run = || -> Result<(), String> {
         let host = DemoHost::new()?;
         let (width, height) = desktop_size(&SIZES);
-        let title = DisplayText::new("FreeSynergy Tasks (SAMPLE DATA)").map_err(|why| format!("{why:?}"))?;
-        let spec = WindowSpec::new(title, width, height, false).map_err(|why| format!("{why:?}"))?;
+        let title = DisplayText::new("FreeSynergy Tasks (SAMPLE DATA)")
+            .map_err(|why| format!("{why:?}"))?;
+        let spec =
+            WindowSpec::new(title, width, height, false).map_err(|why| format!("{why:?}"))?;
         LiveWindow::run(&spec, host).map_err(|why| format!("{why:?}"))
     };
     if let Err(why) = run() {

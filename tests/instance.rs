@@ -12,8 +12,8 @@ use std::os::unix::net::UnixListener;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use fs_core_command::CommandAnswer;
 use fs_compositor_contract::Engine as _;
+use fs_core_command::CommandAnswer;
 use fs_core_starter::instance::{Check, Claim, SOCKET_SUFFIX, claim};
 use fs_core_starter::{Exit, Outcome, Request};
 use support::ports::Recording;

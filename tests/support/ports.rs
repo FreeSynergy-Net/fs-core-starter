@@ -7,13 +7,13 @@
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use fs_core_command::FrontendName;
-use fs_core_command::{Command, CommandAnswer, encode};
 use fs_compositor_contract::{
     ActorRef, Closed, Engine, EngineRefusal, EngineStatus, EventBatch, EventCursor, FrontendRef,
     LookRef, OpenWindow, Picture, Size, Target, WindowRef,
 };
 use fs_compositor_kit::FakeEngine;
+use fs_core_command::FrontendName;
+use fs_core_command::{Command, CommandAnswer, encode};
 use fs_core_connector::Signed;
 use fs_core_starter::{ActPort, Names, StampSource};
 use fs_core_value::ModuleName;

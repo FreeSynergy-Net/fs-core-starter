@@ -9,10 +9,10 @@ mod support;
 
 use std::ffi::OsStr;
 
-use fs_core_command::CommandAnswer;
-use fs_core_command::FrontendName;
 use fs_compositor_contract::WindowExit;
 use fs_compositor_contract::{ActorRef, Engine as _, FrontendRef};
+use fs_core_command::CommandAnswer;
+use fs_core_command::FrontendName;
 use fs_core_starter::Names as _;
 use fs_core_starter::{Exit, Outcome, Request};
 use support::ports::{FakeNames, Recording, person};

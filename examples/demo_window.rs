@@ -314,8 +314,10 @@ fn main() {
         let host = DemoHost::new()?;
         start_clock(host.views.clone(), desktop_language());
         let (width, height) = desktop_size(&SIZES);
-        let title = DisplayText::new("FreeSynergy demo (SAMPLE DATA)").map_err(|why| format!("{why:?}"))?;
-        let spec = WindowSpec::new(title, width, height, false).map_err(|why| format!("{why:?}"))?;
+        let title =
+            DisplayText::new("FreeSynergy demo (SAMPLE DATA)").map_err(|why| format!("{why:?}"))?;
+        let spec =
+            WindowSpec::new(title, width, height, false).map_err(|why| format!("{why:?}"))?;
         LiveWindow::run(&spec, host).map_err(|why| format!("{why:?}"))
     };
     if let Err(why) = run() {

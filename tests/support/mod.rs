@@ -17,9 +17,9 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
-use fs_core_command::CommandAnswer;
 use fs_compositor_contract::Engine;
 use fs_compositor_kit::FakeEngine;
+use fs_core_command::CommandAnswer;
 use fs_core_module::run::{Levels, Limits, ModuleHost};
 use fs_core_starter::{Clock, Parts, Starter, Timing, open_installed};
 

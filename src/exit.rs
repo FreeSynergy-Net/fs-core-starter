@@ -3,8 +3,8 @@
 //! Pattern: Value Object - a closed set of exits, each with one stable code; the one `match` that maps a refusal or a window exit to an
 //! exit lives here.
 
-use fs_core_command::RefusalCode;
 use fs_compositor_contract::WindowExit;
+use fs_core_command::RefusalCode;
 
 /// How a start ended. The codes are stable; a script may read them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

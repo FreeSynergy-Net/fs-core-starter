@@ -7,10 +7,10 @@ use std::ffi::OsStr;
 use std::sync::Arc;
 use std::time::Duration;
 
-use fs_core_command::{FrontendName, Mode, Target};
 use fs_compositor_contract::{
     ActorRef, EngineCode, EngineEvent, EngineRefusal, EventCursor, OpenWindow, WindowRef,
 };
+use fs_core_command::{FrontendName, Mode, Target};
 use fs_core_module::run::EnsureError;
 use fs_core_value::ProgramName;
 use fs_format_fsp::{Frontend, ProgramFile};
