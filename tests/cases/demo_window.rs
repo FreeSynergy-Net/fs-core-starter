@@ -5,6 +5,8 @@
 //!
 //! Pattern: Adapter (one `Views` over the clock and the status) + Port (`ActionSink`) + Fixture builder (one window, scripted inputs).
 
+use std::fmt::Write as _;
+
 use fs_compositor::compose::ComposeSettings;
 use fs_compositor::description::{KnownBlocks, ReadLimits, read_description};
 use fs_compositor::windows::{
@@ -168,8 +170,9 @@ impl DemoWindow {
     pub fn boxes(&self) -> String {
         fn walk(node: &Node, depth: usize, out: &mut String) {
             let g = node.geometry;
-            out.push_str(&format!(
-                "{}{} #{} x={} y={} w={} h={}\n",
+            let _ = writeln!(
+                out,
+                "{}{} #{} x={} y={} w={} h={}",
                 "  ".repeat(depth),
                 node.block.as_str(),
                 node.id.value(),
@@ -177,7 +180,7 @@ impl DemoWindow {
                 g.y(),
                 g.width(),
                 g.height()
-            ));
+            );
             node.children
                 .iter()
                 .for_each(|child| walk(child, depth + 1, out));
@@ -187,7 +190,7 @@ impl DemoWindow {
         if png.len() >= 24 {
             let word =
                 |at: usize| u32::from_be_bytes([png[at], png[at + 1], png[at + 2], png[at + 3]]);
-            out.push_str(&format!("png {} x {}\n", word(16), word(20)));
+            let _ = writeln!(out, "png {} x {}", word(16), word(20));
         }
         if let Some(root) = &self.last.lock().expect("the note lock").root {
             walk(root, 0, &mut out);
