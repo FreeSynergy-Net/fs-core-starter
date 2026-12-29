@@ -2599,20 +2599,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "fs-core-format"
-version = "0.1.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-core-format?rev=c0cc61e61ea290eccce03bb3204da074962f4d96#c0cc61e61ea290eccce03bb3204da074962f4d96"
-dependencies = [
- "fs-core-value",
-]
-
-[[package]]
 name = "fs-core-format-command-line"
 version = "0.1.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-core-format?rev=c0cc61e61ea290eccce03bb3204da074962f4d96#c0cc61e61ea290eccce03bb3204da074962f4d96"
+source = "git+https://github.com/FreeSynergy-Net/fs-core-format?rev=6af478138b203db62eef95431aa45be9512d03f8#6af478138b203db62eef95431aa45be9512d03f8"
 dependencies = [
  "fs-core-command",
- "fs-core-format 0.1.0 (git+https://github.com/FreeSynergy-Net/fs-core-format?rev=c0cc61e61ea290eccce03bb3204da074962f4d96)",
+ "fs-core-format",
  "fs-core-format-target",
  "fs-core-value",
 ]
@@ -2620,29 +2612,29 @@ dependencies = [
 [[package]]
 name = "fs-core-format-finding"
 version = "0.1.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-core-format?rev=c0cc61e61ea290eccce03bb3204da074962f4d96#c0cc61e61ea290eccce03bb3204da074962f4d96"
+source = "git+https://github.com/FreeSynergy-Net/fs-core-format?rev=6af478138b203db62eef95431aa45be9512d03f8#6af478138b203db62eef95431aa45be9512d03f8"
 dependencies = [
- "fs-core-format 0.1.0 (git+https://github.com/FreeSynergy-Net/fs-core-format?rev=c0cc61e61ea290eccce03bb3204da074962f4d96)",
+ "fs-core-format",
  "fs-core-value",
 ]
 
 [[package]]
 name = "fs-core-format-html"
 version = "0.1.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-core-format?rev=c0cc61e61ea290eccce03bb3204da074962f4d96#c0cc61e61ea290eccce03bb3204da074962f4d96"
+source = "git+https://github.com/FreeSynergy-Net/fs-core-format?rev=6af478138b203db62eef95431aa45be9512d03f8#6af478138b203db62eef95431aa45be9512d03f8"
 dependencies = [
  "fs-core-command",
- "fs-core-format 0.1.0 (git+https://github.com/FreeSynergy-Net/fs-core-format?rev=c0cc61e61ea290eccce03bb3204da074962f4d96)",
+ "fs-core-format",
  "fs-core-format-target",
 ]
 
 [[package]]
 name = "fs-core-format-markdown"
 version = "0.1.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-core-format?rev=c0cc61e61ea290eccce03bb3204da074962f4d96#c0cc61e61ea290eccce03bb3204da074962f4d96"
+source = "git+https://github.com/FreeSynergy-Net/fs-core-format?rev=6af478138b203db62eef95431aa45be9512d03f8#6af478138b203db62eef95431aa45be9512d03f8"
 dependencies = [
  "fs-core-command",
- "fs-core-format 0.1.0 (git+https://github.com/FreeSynergy-Net/fs-core-format?rev=c0cc61e61ea290eccce03bb3204da074962f4d96)",
+ "fs-core-format",
  "fs-core-format-target",
  "pulldown-cmark 0.13.6",
 ]
@@ -2650,10 +2642,10 @@ dependencies = [
 [[package]]
 name = "fs-core-format-mcp"
 version = "0.1.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-core-format?rev=c0cc61e61ea290eccce03bb3204da074962f4d96#c0cc61e61ea290eccce03bb3204da074962f4d96"
+source = "git+https://github.com/FreeSynergy-Net/fs-core-format?rev=6af478138b203db62eef95431aa45be9512d03f8#6af478138b203db62eef95431aa45be9512d03f8"
 dependencies = [
  "fs-core-command",
- "fs-core-format-synonyms 0.1.0 (git+https://github.com/FreeSynergy-Net/fs-core-format?rev=c0cc61e61ea290eccce03bb3204da074962f4d96)",
+ "fs-core-format-synonyms",
  "fs-core-value",
  "serde",
  "serde_json",
@@ -2662,7 +2654,7 @@ dependencies = [
 [[package]]
 name = "fs-core-format-path"
 version = "0.1.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-core-format?rev=c0cc61e61ea290eccce03bb3204da074962f4d96#c0cc61e61ea290eccce03bb3204da074962f4d96"
+source = "git+https://github.com/FreeSynergy-Net/fs-core-format?rev=6af478138b203db62eef95431aa45be9512d03f8#6af478138b203db62eef95431aa45be9512d03f8"
 dependencies = [
  "icu_casemap",
  "icu_normalizer",
@@ -2672,7 +2664,7 @@ dependencies = [
 [[package]]
 name = "fs-core-format-reader"
 version = "0.1.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-core-format?rev=c0cc61e61ea290eccce03bb3204da074962f4d96#c0cc61e61ea290eccce03bb3204da074962f4d96"
+source = "git+https://github.com/FreeSynergy-Net/fs-core-format?rev=6af478138b203db62eef95431aa45be9512d03f8#6af478138b203db62eef95431aa45be9512d03f8"
 dependencies = [
  "fs-core-command",
  "fs-core-format-html",
@@ -2685,17 +2677,7 @@ name = "fs-core-format-synonyms"
 version = "0.1.0"
 source = "git+https://github.com/FreeSynergy-Net/fs-core-format?rev=6af478138b203db62eef95431aa45be9512d03f8#6af478138b203db62eef95431aa45be9512d03f8"
 dependencies = [
- "fs-core-format 0.1.0 (git+https://github.com/FreeSynergy-Net/fs-core-format?rev=6af478138b203db62eef95431aa45be9512d03f8)",
- "fs-core-value",
- "toml 0.9.12+spec-1.1.0",
-]
-
-[[package]]
-name = "fs-core-format-synonyms"
-version = "0.1.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-core-format?rev=c0cc61e61ea290eccce03bb3204da074962f4d96#c0cc61e61ea290eccce03bb3204da074962f4d96"
-dependencies = [
- "fs-core-format 0.1.0 (git+https://github.com/FreeSynergy-Net/fs-core-format?rev=c0cc61e61ea290eccce03bb3204da074962f4d96)",
+ "fs-core-format",
  "fs-core-value",
  "toml 0.9.12+spec-1.1.0",
 ]
@@ -2703,11 +2685,11 @@ dependencies = [
 [[package]]
 name = "fs-core-format-target"
 version = "0.1.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-core-format?rev=c0cc61e61ea290eccce03bb3204da074962f4d96#c0cc61e61ea290eccce03bb3204da074962f4d96"
+source = "git+https://github.com/FreeSynergy-Net/fs-core-format?rev=6af478138b203db62eef95431aa45be9512d03f8#6af478138b203db62eef95431aa45be9512d03f8"
 dependencies = [
  "fs-core-command",
- "fs-core-format 0.1.0 (git+https://github.com/FreeSynergy-Net/fs-core-format?rev=c0cc61e61ea290eccce03bb3204da074962f4d96)",
- "fs-core-format-synonyms 0.1.0 (git+https://github.com/FreeSynergy-Net/fs-core-format?rev=c0cc61e61ea290eccce03bb3204da074962f4d96)",
+ "fs-core-format",
+ "fs-core-format-synonyms",
  "fs-core-value",
 ]
 
@@ -2726,7 +2708,7 @@ version = "0.1.0"
 source = "git+https://github.com/FreeSynergy-Net/fs-core-format?rev=6af478138b203db62eef95431aa45be9512d03f8#6af478138b203db62eef95431aa45be9512d03f8"
 dependencies = [
  "fs-core-command",
- "fs-core-format-synonyms 0.1.0 (git+https://github.com/FreeSynergy-Net/fs-core-format?rev=6af478138b203db62eef95431aa45be9512d03f8)",
+ "fs-core-format-synonyms",
  "fs-core-value",
  "toml 0.9.12+spec-1.1.0",
 ]
@@ -2750,7 +2732,7 @@ dependencies = [
  "capnp",
  "fs-core-connector",
  "fs-core-contract",
- "fs-core-format 0.1.0 (git+https://github.com/FreeSynergy-Net/fs-core-format?rev=c0cc61e61ea290eccce03bb3204da074962f4d96)",
+ "fs-core-format",
  "fs-core-os",
  "fs-core-registry",
  "fs-core-value",
@@ -2906,6 +2888,7 @@ dependencies = [
 [[package]]
 name = "fs-engine-blinc"
 version = "0.0.1"
+source = "git+https://github.com/FreeSynergy-Net/fs-engine-blinc?rev=ce76937a38bca65669d06a20371caa918e9f3668#ce76937a38bca65669d06a20371caa918e9f3668"
 dependencies = [
  "blinc_animation",
  "blinc_app",
@@ -2920,12 +2903,12 @@ dependencies = [
 [[package]]
 name = "fs-format-fsp"
 version = "0.1.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-core-format?rev=c0cc61e61ea290eccce03bb3204da074962f4d96#c0cc61e61ea290eccce03bb3204da074962f4d96"
+source = "git+https://github.com/FreeSynergy-Net/fs-core-format?rev=6af478138b203db62eef95431aa45be9512d03f8#6af478138b203db62eef95431aa45be9512d03f8"
 dependencies = [
  "fs-core-command",
- "fs-core-format 0.1.0 (git+https://github.com/FreeSynergy-Net/fs-core-format?rev=c0cc61e61ea290eccce03bb3204da074962f4d96)",
+ "fs-core-format",
  "fs-core-format-finding",
- "fs-core-format-synonyms 0.1.0 (git+https://github.com/FreeSynergy-Net/fs-core-format?rev=c0cc61e61ea290eccce03bb3204da074962f4d96)",
+ "fs-core-format-synonyms",
  "fs-core-value",
  "semver",
  "toml 0.9.12+spec-1.1.0",
@@ -8742,8 +8725,3 @@ dependencies = [
 name = "fs-core-engine-kit"
 version = "0.1.0"
 source = "git+https://github.com/FreeSynergy-Net/fs-core-engine?rev=0f90b9362374a3f7f7ed3d08a273aed38d8a6add#0f90b9362374a3f7f7ed3d08a273aed38d8a6add"
-
-[[patch.unused]]
-name = "fs-core-format-shortcut"
-version = "0.1.0"
-source = "git+https://github.com/FreeSynergy-Net/fs-core-format?rev=c2e364c640c339160420ed1d1ba1347993962ff5#c2e364c640c339160420ed1d1ba1347993962ff5"

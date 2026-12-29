@@ -1,14 +1,13 @@
 //! The platform rows of the distro, the harmony node, the pid source and the caller half of "away is a refusal".
-//!
-//! Pattern: Table of rows - one function per row. The distro rows read the real `/usr/lib/os-release` of the machine with their OWN small
-//! reader (the OS crate's reader is private) and compare the answer of the node with it, so a node that ignores the file is red on
-//! the machine where the answer differs. Known limit: a machine of one distro shows only that distro's half of the row.
+//! Pattern: Table of rows - one function per row. The distro rows read the real `/usr/lib/os-release` with their OWN small reader and
+//! compare the answer of the node with it (a machine of one distro shows only that distro's half of the row).
 
-use crate::runner::install::Install;
-use crate::runner::rows::{Verdict, green, not_wired, red};
+use crate::runner::{
+    install::Install,
+    rows::{Verdict, green, not_wired, red},
+};
 use fs_core_os::{HarmonyNode, OsNode, Refusal, WebNode, WindowsNode, this_node};
-use std::os::fd::AsFd as _;
-use std::path::Path;
+use std::{os::fd::AsFd as _, path::Path};
 
 fn code<T>(answer: Result<T, Refusal>) -> &'static str {
     answer.err().map_or("answered", Refusal::code)
@@ -293,9 +292,7 @@ pub fn node_from_target_only(_: &Install) -> Verdict {
         clean.split(' ').next().unwrap_or("")
     };
     if clean.split(' ').next() != Some(wanted) {
-        return red(format!(
-            "the node of this build is `{clean}`, not `{wanted}`"
-        ));
+        return red(format!("the node is `{clean}`, not `{wanted}`"));
     }
     green(&format!(
         "a child with an empty environment and one naming another OS and distro in ten spellings gets the same answer (`{clean}`): the node comes from the target and the file only"

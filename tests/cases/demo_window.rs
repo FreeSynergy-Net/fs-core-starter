@@ -8,7 +8,7 @@
 use fs_compositor::compose::ComposeSettings;
 use fs_compositor::description::{KnownBlocks, ReadLimits, read_description};
 use fs_compositor::windows::{
-    ActionRequest, Compositor, CompositorLimits, Connection, InputOutcome, Parts, PortSet,
+    Compositor, CompositorLimits, Connection, InputOutcome, Parts, PortSet,
 };
 use fs_compositor_contract::{ActorRef, Engine, FrontendRef, OpenWindow, WindowRef};
 use fs_compositor_kit::{
@@ -17,7 +17,7 @@ use fs_compositor_kit::{
 };
 use fs_compositor_sources::{Admitted, FormData, ModuleName, Need};
 use fs_core_engine_contract::{
-    BlockName, ConnectionAudience, Gesture, KeyName, Node, Point, RawInput, SlotValue,
+    BlockName, ConnectionAudience, Gesture, Node, Point, RawInput, SlotValue,
 };
 use fs_core_object_text::{LanguageChoice, LanguageOwner};
 use fs_core_registry::live::{Owner, Revision};
@@ -25,8 +25,8 @@ use fs_core_value::{PartyKind, PersonRef, Reference};
 use fs_engine_blinc::{BlincEngine, BlincRaster};
 use fs_module_clock_window::{Instant, LanguageClockViews};
 use fs_object_language_tag::Language;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::atomic::AtomicBool;
+use std::sync::{Arc, Mutex};
 
 use crate::runner::demo_views::{DemoSink, DemoViews, SharedDemo, Status};
 use crate::runner::demo_window_text::{
@@ -71,8 +71,6 @@ pub struct DemoWindow {
     compositor: Compositor<Ports>,
     last: Arc<Mutex<Last>>,
     views: Arc<DemoViews>,
-    handed: Arc<Mutex<Vec<ActionRequest>>>,
-    language: Mutex<(LanguageOwner, u64)>,
     person: PersonRef,
     window: WindowRef,
 }
@@ -156,8 +154,6 @@ impl DemoWindow {
             compositor,
             last,
             views,
-            handed,
-            language: Mutex::new((first, 1)),
             person,
             window,
         })
@@ -219,14 +215,6 @@ impl DemoWindow {
         all
     }
 
-    /// The requests the sink was handed so far.
-    pub fn handed(&self) -> Vec<ActionRequest> {
-        self.handed
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .clone()
-    }
-
     /// The press on the centre of the entry or item with the words `label`.
     pub fn press(&self, label: &str) -> Result<InputOutcome, String> {
         let mut all = Vec::new();
@@ -245,41 +233,6 @@ impl DemoWindow {
             gesture: Gesture::Press(Point { x, y }),
         })
         .and_then(|outcome| self.redraw_if_asked().map(|()| outcome))
-    }
-
-    /// One key (`escape`), no repeat.
-    pub fn key(&self, word: &str) -> Result<InputOutcome, String> {
-        let key = KeyName::parse(word).map_err(|e| format!("{e:?}"))?;
-        self.input(RawInput {
-            position: None,
-            gesture: Gesture::Key { key, repeat: false },
-        })
-    }
-
-    /// The language object of the person changes to `tag`; the clock views follow, the next draw shows it.
-    pub fn change_language(&self, tag: &str) -> Result<(), String> {
-        let mut state = self.language.lock().unwrap_or_else(PoisonError::into_inner);
-        state.1 += 1;
-        let revision = Revision(state.1);
-        let update = state
-            .0
-            .change(choice(tag)?, revision)
-            .map_err(|e| format!("{e:?}"))?
-            .ok_or("the owner made no update for the change")?;
-        self.views.clock.apply(&host(), update);
-        // The weekday is formatted by the caller until the clock window formats day names through the person's language.
-        self.views.clock.set_instant(Instant {
-            time: "12:30".to_owned(),
-            day: if tag.starts_with("de") {
-                "Montag"
-            } else {
-                "Monday"
-            }
-            .to_owned(),
-        });
-        self.views.redraw.store(true, Ordering::SeqCst);
-        drop(state);
-        self.redraw_if_asked()
     }
 
     fn redraw_if_asked(&self) -> Result<(), String> {
