@@ -9,7 +9,7 @@ use fs_core_command::{Command, CommandAnswer, FrontendName};
 use fs_core_module::run::Mint;
 use fs_core_value::{ModuleName, ProgramName};
 
-/// Where the stamps and the actor come from. The real one is the door client of `fs-core-door` (the starter never mints: it carries what
+/// Where the stamps and the actor come from. The real one is the door client of `fs-module-door` (the starter never mints: it carries what
 /// the door gave); a test gives a fake.
 pub trait StampSource: Send + Sync {
     /// The stamp for the connection `connection` to the module `module`; `None` when the door gives none.

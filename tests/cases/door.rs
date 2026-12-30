@@ -6,7 +6,7 @@
 //!
 //! Pattern: Table of rows - one function per row.
 
-use fs_core_door_wiring_kit::TestDoor;
+use fs_door_wiring_kit::TestDoor;
 
 use crate::runner::install::scratch;
 use crate::runner::rows::{Verdict, green, red};
@@ -60,7 +60,7 @@ fn kit_is_not_a_normal_dependency() -> Option<String> {
         let line = line.trim();
         if line.starts_with('[') {
             section = line;
-        } else if line.starts_with("fs-core-door-wiring-kit") && section != "[dev-dependencies]" {
+        } else if line.starts_with("fs-door-wiring-kit") && section != "[dev-dependencies]" {
             return Some(format!(
                 "the test door crate is listed under {section}, not under [dev-dependencies]"
             ));

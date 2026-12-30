@@ -15,12 +15,12 @@ use fs_connection_local::{Answer, ConnectionFacts, Handler};
 use fs_connection_local_contract::records_capnp::page;
 use fs_connection_local_contract::{Acting, ConnectionId, PeerFacts};
 use fs_core_command::{Command, Mode, Param, ParamName, Target, encode};
-use fs_core_door_client::DoorClient;
-use fs_core_door_service::{Decider, Declined, DoorKey, MintRequest, Minter};
 use fs_core_object_host::{KindData, ObjectHost};
 use fs_core_object_serve::{Decide, Served, Serving};
 use fs_core_time::{BootId, Ticks, TicksSource};
 use fs_core_value::{CheckedName, CommandWord, ModuleName, Reference};
+use fs_door_client::DoorClient;
+use fs_door_service::{Decider, Declined, DoorKey, MintRequest, Minter};
 use fs_objects::spec::Logical::{Ref, Text};
 use fs_objects::{Col, Domain, Step, Store, Table};
 
@@ -98,7 +98,7 @@ impl Door {
     ///
     /// # Errors
     /// A text naming the part that refused.
-    pub fn verified(&self, person: &str) -> Result<fs_core_door_client::Verified, String> {
+    pub fn verified(&self, person: &str) -> Result<fs_door_client::Verified, String> {
         let ask = MintRequest {
             caller: Reference::parse(person).map_err(|why| format!("{why:?}"))?,
             acting: Acting::Person,

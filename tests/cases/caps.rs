@@ -13,8 +13,8 @@ use fs_connection_local::frame::{MAX_FRAME, read_frame, write_frame};
 use fs_core_command::{
     Command, CommandError, MAX_COMMAND_BYTES, Param, ParamList, ParamName, decode, encode,
 };
-use fs_core_door_wiring_kit::TestDoor;
 use fs_core_starter::Request;
+use fs_door_wiring_kit::TestDoor;
 
 use crate::runner::install::scratch;
 use crate::runner::rows::{Verdict, green, red};
@@ -179,8 +179,8 @@ pub fn old_client() -> Verdict {
 /// The golden frame of a call whose command carries a list: the real client verifies the stamp, the command reads back with its list in
 /// order, and the same command made here has exactly the bytes of the frame body.
 pub fn stamp_vector() -> Verdict {
-    let frame = fs_core_door_wiring_kit::golden_list_frame();
-    let read = match fs_core_door_wiring_kit::verify_golden_list_frame(&frame) {
+    let frame = fs_door_wiring_kit::golden_list_frame();
+    let read = match fs_door_wiring_kit::verify_golden_list_frame(&frame) {
         Ok(command) => command,
         Err(why) => return red(format!("the golden frame was not verified: {why}")),
     };
