@@ -85,6 +85,9 @@ impl Starter<'_> {
                 return Outcome::with_line(Exit::Failed, "instance-unavailable");
             }
             Claim::First(serving) => Some(serving),
+            Claim::Unavailable("runtime-dir-not-private") => {
+                return Outcome::with_line(Exit::Failed, "runtime-dir-not-private");
+            }
             Claim::Unavailable(_) => None,
         };
         if let Err(outcome) = self.modules_of(&file) {
@@ -138,8 +141,15 @@ impl Starter<'_> {
         if self.stamps.actor().is_none() {
             return Err(Outcome::with_line(Exit::Forbidden, "no-actor"));
         }
+        // the runtime folder is OPENED here, judged on the handle: a folder that is not private is no place to start a frontend
+        let Ok(folder) = fs_os_unix_peer::this_node()
+            .private_folder()
+            .open_private(self.runtime)
+        else {
+            return Err(Outcome::with_line(Exit::Failed, "runtime-dir-not-private"));
+        };
         self.frontends
-            .start(program, frontend, self.runtime)
+            .start(program, frontend, self.runtime, &folder)
             .map_err(frontend_outcome)
     }
 }

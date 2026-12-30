@@ -7,6 +7,7 @@
 use std::path::Path;
 
 use fs_core_command::FrontendName;
+use fs_core_os::PrivateFolder;
 use fs_core_value::ProgramName;
 
 /// How a frontend ended. A frontend that ends with `Ok` DETACHED: the program keeps running without it.
@@ -41,8 +42,8 @@ pub trait FrontendHandle: Send {
 
 /// Starts the frontend of a program.
 pub trait FrontendRun: Send + Sync {
-    /// Starts the frontend `frontend` of `program`; `runtime` is the private runtime folder of the person (the attach socket lives
-    /// below it).
+    /// Starts the frontend `frontend` of `program`; `folder` is the OPENED private runtime folder of the person (the proof that it is
+    /// private and ours), `runtime` the path that names it (the attach socket lives below it). A start never trusts the path alone.
     ///
     /// # Errors
     /// [`FrontendRefusal`] with the stable word of the cause.
@@ -51,5 +52,6 @@ pub trait FrontendRun: Send + Sync {
         program: &ProgramName,
         frontend: &FrontendName,
         runtime: &Path,
+        folder: &PrivateFolder,
     ) -> Result<Box<dyn FrontendHandle>, FrontendRefusal>;
 }

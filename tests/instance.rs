@@ -137,9 +137,9 @@ fn c5_words_that_are_no_start_are_not_taken() {
     assert_eq!(serving.starts.recv_timeout(WAIT).unwrap(), words);
 }
 
-/// C-6: a runtime folder that is not private gives no single-instance place, and the program still starts.
+/// C-6: a runtime folder that is not private gives no single-instance place, and NO frontend starts (the start is refused before any module).
 #[test]
-fn c6_a_runtime_folder_that_is_not_private_gives_no_place() {
+fn c6_a_runtime_folder_that_is_not_private_starts_nothing() {
     let rig = world(Start::Listens, idle());
     std::fs::set_permissions(
         &rig.runtime,
@@ -151,11 +151,11 @@ fn c6_a_runtime_folder_that_is_not_private_gives_no_place() {
         Claim::Unavailable("runtime-dir-not-private")
     ));
     rig.program("notes", &program_text("notes", &[], &[("page", true)]));
-    let starter = rig.starter();
-    std::thread::scope(|scope| {
-        let running = scope.spawn(|| starter.run(&request("notes")));
-        rig.close_all(1);
-        assert_eq!(running.join().unwrap().exit, Exit::Ok);
-    });
+    let outcome = rig.starter().run(&request("notes"));
+    assert_eq!(
+        (outcome.exit, outcome.lines),
+        (Exit::Failed, vec!["runtime-dir-not-private".to_owned()])
+    );
+    assert_eq!((rig.starts(), rig.frontends.started()), (0, 0));
     let _ = private;
 }
