@@ -54,7 +54,7 @@ fn a2_the_description_comes_from_the_program_file() {
     let answer = host()
         .answer(AttachWord::Description, &[])
         .expect("description");
-    assert!(!answer.is_empty());
+    assert_ne!(answer, Vec::<u8>::new());
     let (name, version) = contacts();
     let huge = ProgramAttachHost::new(
         &name,
