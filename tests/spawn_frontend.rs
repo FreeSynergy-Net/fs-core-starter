@@ -1,0 +1,136 @@
+//! Rows of the real start of a frontend: the runtime folder is the opened private folder (a free path is refused), the binary is found by
+//! its name in the install folder and judged by the node (a binary outside is refused), the child gets a cleared environment, and its exit
+//! is the exit of the frontend.
+//!
+//! Pattern: Conformance rows - one test per rule; the "window binary" is a small script in a private folder under the target folder.
+
+#![cfg(unix)]
+
+use std::os::unix::fs::PermissionsExt as _;
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
+
+use fs_core_command::FrontendName;
+use fs_core_starter::{FrontendExit, FrontendHandle, FrontendRun, SpawnFrontend, WINDOW_BINARY};
+use fs_core_value::{CheckedName as _, ProgramName};
+
+fn folder(parent: &Path, name: &str, mode: u32) -> PathBuf {
+    let path = parent.join(name);
+    std::fs::create_dir(&path).expect("folder");
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(mode)).expect("chmod");
+    path
+}
+
+/// A rig: an install binary folder holding the "window binary" with this script, and a private runtime folder.
+struct Rig {
+    _dir: tempfile::TempDir,
+    bin: PathBuf,
+    runtime: PathBuf,
+}
+
+fn made(script: &str) -> Rig {
+    let dir = tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("rig");
+    let bin = folder(dir.path(), "bin", 0o700);
+    let runtime = folder(dir.path(), "run", 0o700);
+    let binary = bin.join(WINDOW_BINARY);
+    std::fs::write(&binary, script).expect("binary");
+    std::fs::set_permissions(&binary, std::fs::Permissions::from_mode(0o700)).expect("chmod");
+    Rig {
+        _dir: dir,
+        bin,
+        runtime,
+    }
+}
+
+fn start(rig: &Rig, runtime: &Path) -> Result<Box<dyn FrontendHandle>, &'static str> {
+    SpawnFrontend::new(fs_os_unix_peer::this_node(), rig.bin.clone())
+        .start(
+            &ProgramName::parse("contacts").expect("name"),
+            &FrontendName::parse("list").expect("name"),
+            runtime,
+        )
+        .map_err(|refusal| refusal.0)
+}
+
+fn exit_of(mut handle: Box<dyn FrontendHandle>) -> FrontendExit {
+    let began = Instant::now();
+    loop {
+        if let Some(exit) = handle.exit() {
+            return exit;
+        }
+        assert!(began.elapsed() < Duration::from_secs(5), "it did not end");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+/// S-1: a runtime that is not an absolute path, or not a private folder of the person, is refused; nothing is started.
+#[test]
+fn s1_a_free_runtime_path_is_refused() {
+    let rig = made("#!/bin/sh\nexit 0\n");
+    assert_eq!(
+        start(&rig, Path::new("run")).err(),
+        Some("path-not-absolute")
+    );
+    std::fs::set_permissions(&rig.runtime, std::fs::Permissions::from_mode(0o755)).unwrap();
+    assert_eq!(start(&rig, &rig.runtime).err(), Some("runtime-not-private"));
+}
+
+/// S-2: a binary that is not in the install folder (missing), or whose way others can write, is refused.
+#[test]
+fn s2_a_binary_outside_the_install_is_refused() {
+    let rig = made("#!/bin/sh\nexit 0\n");
+    std::fs::remove_file(rig.bin.join(WINDOW_BINARY)).unwrap();
+    assert_eq!(start(&rig, &rig.runtime).err(), Some("binary-untrusted"));
+    let open = made("#!/bin/sh\nexit 0\n");
+    std::fs::set_permissions(&open.bin, std::fs::Permissions::from_mode(0o777)).unwrap();
+    assert_eq!(start(&open, &open.runtime).err(), Some("binary-untrusted"));
+}
+
+/// S-3: the child gets a cleared environment: only the runtime folder and what a window needs, never the starter's own variables.
+#[test]
+fn s3_the_environment_of_the_child_is_cleared() {
+    let rig = made("#!/bin/sh\n/usr/bin/env > \"$XDG_RUNTIME_DIR/env.txt\"\nexit 0\n");
+    let handle = start(&rig, &rig.runtime).expect("started");
+    assert_eq!(exit_of(handle), FrontendExit::Ok);
+    let text = std::fs::read_to_string(rig.runtime.join("env.txt")).expect("env of the child");
+    let allowed = [
+        "XDG_RUNTIME_DIR",
+        "DISPLAY",
+        "WAYLAND_DISPLAY",
+        "PWD",
+        "SHLVL",
+        "OLDPWD",
+        "_",
+    ];
+    for line in text.lines() {
+        let name = line.split('=').next().unwrap_or_default();
+        assert!(allowed.contains(&name), "the child holds {name}");
+    }
+    assert!(text.contains(&format!("XDG_RUNTIME_DIR={}", rig.runtime.display())));
+    assert!(!text.contains("PATH=") && !text.contains("HOME="));
+}
+
+/// S-4: the exit of the child is the exit of the frontend, and a stop ends a running one.
+#[test]
+fn s4_the_exit_follows_the_child_and_a_stop_ends_it() {
+    let usage = made("#!/bin/sh\nexit 2\n");
+    assert_eq!(
+        exit_of(start(&usage, &usage.runtime).unwrap()),
+        FrontendExit::Usage
+    );
+    let contract = made("#!/bin/sh\nexit 7\n");
+    assert_eq!(
+        exit_of(start(&contract, &contract.runtime).unwrap()),
+        FrontendExit::Contract
+    );
+    let failed = made("#!/bin/sh\nexit 1\n");
+    assert_eq!(
+        exit_of(start(&failed, &failed.runtime).unwrap()),
+        FrontendExit::Failed
+    );
+    let long = made("#!/bin/sh\nexec sleep 30\n");
+    let mut handle = start(&long, &long.runtime).unwrap();
+    assert_eq!(handle.exit(), None);
+    handle.stop();
+    assert_eq!(exit_of(handle), FrontendExit::Failed);
+}
