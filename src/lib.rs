@@ -29,7 +29,9 @@ mod render;
 mod starter;
 pub mod unwired;
 
-pub use attach_host::{AttachSupport, ProgramAttachHost};
+pub use attach_host::{
+    AttachSupport, MAX_VIEW_SESSION_BYTES, ProgramAttachHost, ViewSessionTooLarge,
+};
 pub use clock::{Clock, MonotonicClock, open_installed};
 pub use exit::{Exit, Outcome};
 pub use input::Request;

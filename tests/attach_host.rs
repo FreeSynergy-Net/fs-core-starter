@@ -3,12 +3,24 @@
 
 use fs_connection_local::AttachHost;
 use fs_connection_local_contract::AttachWord;
-use fs_core_starter::{AttachSupport, ProgramAttachHost};
+use fs_core_starter::{
+    AttachSupport, MAX_VIEW_SESSION_BYTES, ProgramAttachHost, ViewSessionTooLarge,
+};
+use fs_core_value::{CheckedName as _, ProgramName};
+use semver::Version;
+
+fn people() -> (ProgramName, Version) {
+    (
+        ProgramName::parse("people").expect("name"),
+        Version::new(0, 1, 0),
+    )
+}
 
 fn host() -> ProgramAttachHost {
+    let (name, version) = people();
     ProgramAttachHost::new(
-        "people",
-        "0.1.0",
+        &name,
+        &version,
         b"name = \"people\"".to_vec(),
         AttachSupport {
             engines: vec!["blinc".to_owned()],
@@ -41,9 +53,10 @@ fn a2_the_description_comes_from_the_program_file() {
         .answer(AttachWord::Description, &[])
         .expect("description");
     assert!(!answer.is_empty());
+    let (name, version) = people();
     let huge = ProgramAttachHost::new(
-        "people",
-        "0.1.0",
+        &name,
+        &version,
         vec![0; fs_connection_local_contract::MAX_DOCUMENT_BYTES + 1],
         AttachSupport {
             engines: vec![],
@@ -66,7 +79,7 @@ fn a3_the_view_session_is_the_record_the_host_holds() {
         host.answer(AttachWord::ViewSession, &[]),
         Err("no-view-session")
     );
-    host.set_view_session(b"session".to_vec());
+    host.set_view_session(b"session".to_vec()).expect("set");
     assert_eq!(
         host.answer(AttachWord::ViewSession, &[]),
         Ok(b"session".to_vec())
@@ -87,4 +100,19 @@ fn a4_the_data_words_say_not_wired() {
             "{word:?}"
         );
     }
+}
+
+/// A-5: a view-session record over the bound is refused and the held record stays.
+#[test]
+fn a5_the_view_session_record_is_bounded() {
+    let host = host();
+    host.set_view_session(b"session".to_vec()).expect("set");
+    assert_eq!(
+        host.set_view_session(vec![0; MAX_VIEW_SESSION_BYTES + 1]),
+        Err(ViewSessionTooLarge)
+    );
+    assert_eq!(
+        host.answer(AttachWord::ViewSession, &[]),
+        Ok(b"session".to_vec())
+    );
 }

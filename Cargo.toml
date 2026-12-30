@@ -32,6 +32,8 @@ fs-core-format-command-line = { version = "0.1.0", registry = "freesynergy" }
 fs-format-fsp = { version = "0.1.0", registry = "freesynergy" }
 # The instance message of the contract.
 capnp = "0.27"
+# The version of the program the host describes.
+semver = "1"
 # Open once without following a link, ask the open handle.
 rustix = { version = "1", default-features = false, features = ["fs", "std", "process", "time"] }
 

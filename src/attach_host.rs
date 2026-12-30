@@ -12,6 +12,15 @@ use std::sync::{Mutex, PoisonError};
 
 use fs_connection_local::AttachHost;
 use fs_connection_local_contract::{AttachWord, described_results};
+use fs_core_value::ProgramName;
+use semver::Version;
+
+/// The most bytes of the view-session record the host holds (the record is foreign-sized data: it is bounded, never cut).
+pub const MAX_VIEW_SESSION_BYTES: usize = 64 * 1024;
+
+/// The view-session record was over [`MAX_VIEW_SESSION_BYTES`]; nothing was stored.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ViewSessionTooLarge;
 
 /// What the host supports of a frontend, given by the composition root (the starter invents no engine, theme or level).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -38,10 +47,15 @@ pub struct ProgramAttachHost {
 impl ProgramAttachHost {
     /// A host for the program `program` at `version`, described by `document` (the bytes of its installed program file).
     #[must_use]
-    pub fn new(program: &str, version: &str, document: Vec<u8>, support: AttachSupport) -> Self {
+    pub fn new(
+        program: &ProgramName,
+        version: &Version,
+        document: Vec<u8>,
+        support: AttachSupport,
+    ) -> Self {
         Self {
-            program: program.to_owned(),
-            version: version.to_owned(),
+            program: program.to_string(),
+            version: version.to_string(),
             document,
             support,
             session: Mutex::new(None),
@@ -49,8 +63,15 @@ impl ProgramAttachHost {
     }
 
     /// Sets the view-session record (the results message of `viewSession`) the host holds for this person and program.
-    pub fn set_view_session(&self, record: Vec<u8>) {
+    ///
+    /// # Errors
+    /// [`ViewSessionTooLarge`] for a record over [`MAX_VIEW_SESSION_BYTES`]; the record held before stays.
+    pub fn set_view_session(&self, record: Vec<u8>) -> Result<(), ViewSessionTooLarge> {
+        if record.len() > MAX_VIEW_SESSION_BYTES {
+            return Err(ViewSessionTooLarge);
+        }
         *self.session.lock().unwrap_or_else(PoisonError::into_inner) = Some(record);
+        Ok(())
     }
 }
 
