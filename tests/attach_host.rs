@@ -1,6 +1,8 @@
 //! Rows of the host half of the attach: the hello is judged by the lists of the composition root (no default), the description comes from
 //! the installed program file, the view session is the record the host holds, and the data words say `not-wired` until they are wired.
 
+#![cfg(unix)]
+
 use fs_connection_local::AttachHost;
 use fs_connection_local_contract::AttachWord;
 use fs_core_starter::{
