@@ -9,19 +9,19 @@ use fs_core_starter::{
 use fs_core_value::{CheckedName as _, ProgramName};
 use semver::Version;
 
-fn people() -> (ProgramName, Version) {
+fn contacts() -> (ProgramName, Version) {
     (
-        ProgramName::parse("people").expect("name"),
+        ProgramName::parse("contacts").expect("name"),
         Version::new(0, 1, 0),
     )
 }
 
 fn host() -> ProgramAttachHost {
-    let (name, version) = people();
+    let (name, version) = contacts();
     ProgramAttachHost::new(
         &name,
         &version,
-        b"name = \"people\"".to_vec(),
+        b"name = \"contacts\"".to_vec(),
         AttachSupport {
             engines: vec!["blinc".to_owned()],
             themes: vec!["light".to_owned()],
@@ -53,7 +53,7 @@ fn a2_the_description_comes_from_the_program_file() {
         .answer(AttachWord::Description, &[])
         .expect("description");
     assert!(!answer.is_empty());
-    let (name, version) = people();
+    let (name, version) = contacts();
     let huge = ProgramAttachHost::new(
         &name,
         &version,
@@ -115,4 +115,13 @@ fn a5_the_view_session_record_is_bounded() {
         host.answer(AttachWord::ViewSession, &[]),
         Ok(b"session".to_vec())
     );
+}
+
+/// A-6: the start command of a program is its own name: called as `fs-contacts` the starter takes the program `contacts`, with no argument.
+#[test]
+fn a6_a_program_opens_as_fs_name() {
+    let request =
+        fs_core_starter::Request::parse(std::ffi::OsStr::new("/usr/bin/fs-contacts"), &[])
+            .expect("the call name is a program");
+    assert_eq!(request.program(), Some(contacts().0));
 }
