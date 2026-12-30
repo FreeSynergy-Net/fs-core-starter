@@ -134,6 +134,7 @@ impl FrontendRun for Frontends {
         program: &ProgramName,
         frontend: &FrontendName,
         _: &std::path::Path,
+        _: &fs_core_os::PrivateFolder,
     ) -> Result<Box<dyn FrontendHandle>, FrontendRefusal> {
         if let Some(word) = *self.refuse.lock().unwrap() {
             return Err(FrontendRefusal(word));
