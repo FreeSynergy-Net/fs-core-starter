@@ -1,4 +1,4 @@
-//! The rig of the rows: an install folder with program packages and fake module services, a private runtime folder, the fake compositor
+//! The rig of the rows: an install folder with program packages and fake module services, a private runtime folder, the fake frontends
 //! and the fakes of the ports, all in a temporary folder under the target folder of the build (never `/tmp`).
 //!
 //! Pattern: Test Fixture.
@@ -17,25 +17,22 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
-use fs_compositor_contract::Engine;
-use fs_compositor_kit::FakeEngine;
 use fs_core_command::CommandAnswer;
 use fs_core_module::run::{Levels, Limits, ModuleHost};
 use fs_core_starter::{Clock, Parts, Starter, Timing, open_installed};
 
 pub use fakes::Start;
 use fakes::{FakeStarter, Seen};
-use ports::{FakeActs, FakeDoor, FakeNames, Recording};
+use ports::{FakeActs, FakeDoor, Frontends};
 
 pub struct World {
     pub dir: tempfile::TempDir,
     pub install: PathBuf,
     pub runtime: PathBuf,
     pub seen: Arc<Seen>,
-    pub engine: Recording,
+    pub frontends: Frontends,
     pub acts: FakeActs,
     pub door: FakeDoor,
-    pub names: FakeNames,
     pub start: Start,
 }
 
@@ -76,13 +73,12 @@ pub fn world(start: Start, answer: CommandAnswer) -> World {
         install,
         runtime,
         seen: Arc::new(Seen::default()),
-        engine: Recording::new(&FakeEngine::new()),
+        frontends: Frontends::default(),
         acts: FakeActs {
             seen: std::sync::Mutex::new(Vec::new()),
             answer,
         },
         door: FakeDoor { act_stamp: true },
-        names: FakeNames,
         start,
         dir,
     }
@@ -142,6 +138,7 @@ impl World {
     /// A starter over the install folder as it is now.
     pub fn starter(&self) -> Starter<'_> {
         let host = ModuleHost::new(
+            fs_os_unix_peer::this_node(),
             open_installed(&self.install, &FixedClock(1234)).unwrap(),
             Box::new(FakeStarter {
                 how: self.start,
@@ -160,10 +157,9 @@ impl World {
         );
         Starter::new(Parts {
             modules: host,
-            engine: &self.engine,
+            frontends: &self.frontends,
             acts: &self.acts,
             stamps: &self.door,
-            names: &self.names,
             runtime: &self.runtime,
             timing: Timing {
                 poll: Duration::from_millis(5),
@@ -172,23 +168,26 @@ impl World {
         })
     }
 
-    /// Waits until `count` windows are open, then returns them.
-    pub fn windows(&self, count: usize) -> Vec<fs_compositor_contract::WindowStatus> {
+    /// Waits until `count` frontends run, then returns them.
+    pub fn windows(&self, count: usize) -> Vec<std::sync::Arc<ports::Run>> {
         let began = Instant::now();
         loop {
-            let status = self.engine.status();
-            if status.windows.len() >= count {
-                return status.windows;
+            let running = self.frontends.running();
+            if running.len() >= count {
+                return running;
             }
-            assert!(began.elapsed() < Duration::from_secs(5), "no window opened");
+            assert!(
+                began.elapsed() < Duration::from_secs(5),
+                "no frontend started"
+            );
             std::thread::sleep(Duration::from_millis(2));
         }
     }
 
-    /// Waits for `count` windows and closes them all.
+    /// Waits for `count` frontends and ends them all as a person closing the window does (they detach).
     pub fn close_all(&self, count: usize) {
-        for window in self.windows(count) {
-            self.engine.close(window.window).unwrap();
+        for run in self.windows(count) {
+            *run.exit.lock().unwrap() = Some(fs_core_starter::FrontendExit::Ok);
         }
     }
 
@@ -205,7 +204,7 @@ impl World {
         );
     }
 
-    /// Closes `count` windows and quits the `programs` (a closed window only detaches: the program lives until it is quit).
+    /// Closes `count` windows and quits the `programs` (a closed frontend only detaches: the program lives until it is quit).
     pub fn end(&self, count: usize, programs: &[&str]) {
         self.close_all(count);
         for program in programs {
@@ -214,7 +213,7 @@ impl World {
     }
 
     pub fn window_count(&self) -> usize {
-        self.engine.status().windows.len()
+        self.frontends.running().len()
     }
 
     pub fn starts(&self) -> u32 {

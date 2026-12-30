@@ -1,6 +1,6 @@
 //! The frame rule of the starter: no drawing crate and no engine in its tree, and no `fs-kernel-*` or `fs-lib-*` crate named as a normal
 //! dependency. The tree is read from `Cargo.lock`: the closure of the starter's own dependencies, without the ones its manifest lists as
-//! dev-dependencies (the fake compositor of the display kit is a test tool, never part of the program).
+//! dev-dependencies. The compositor lives in the window binary, never in the starter: no compositor crate is named, not even as a test tool.
 //!
 //! Pattern: Architecture test - reads the manifest and the lock, never builds anything.
 
@@ -27,14 +27,21 @@ fn t1_no_drawing_crate_and_no_engine_in_the_tree() {
     );
 }
 
-/// T-2: the display kit and its engine contract are reached only through the dev-dependencies.
+/// T-2: no compositor crate is named by the manifest, as a dependency or as a dev-dependency (the compositor lives in the window binary).
 #[test]
-fn t2_the_kit_is_a_test_tool_only() {
-    let closure = normal_closure();
-    assert!(!closure.contains("fs-compositor-kit"));
-    assert!(!closure.contains("fs-core-engine-contract"));
+fn t2_no_compositor_crate_is_named() {
+    let manifest = read("Cargo.toml");
+    for section in ["[dependencies]", "[dev-dependencies]"] {
+        let named = table(&manifest, section);
+        assert!(
+            named.iter().all(|name| !name.contains("compositor")),
+            "a compositor crate in {section}: {named:?}"
+        );
+    }
     assert!(
-        table(&read("Cargo.toml"), "[dev-dependencies]").contains(&"fs-compositor-kit".to_owned())
+        !normal_closure()
+            .iter()
+            .any(|name| name.contains("compositor"))
     );
 }
 

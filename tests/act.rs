@@ -1,7 +1,7 @@
 //! Case 2: act without graphics. An `fs:` word goes to the workflow host as canonical bytes, the answer is written through the format,
-//! and no compositor is touched.
+//! and no frontend is started.
 //!
-//! Pattern: Conformance rows - one test per rule; the compositor and the workflow host are fakes.
+//! Pattern: Conformance rows - one test per rule; the frontends and the workflow host are fakes.
 
 #![cfg(unix)]
 
@@ -11,7 +11,6 @@ use std::ffi::OsStr;
 
 use fs_core_command::{CodeWord, CommandAnswer, Refusal, RefusalCode, encode};
 use fs_core_starter::{Exit, Request};
-use support::ports::Recording;
 use support::{Start, arguments, record, world};
 
 fn request(words: &[&str]) -> Request {
@@ -30,14 +29,13 @@ fn a1_an_act_is_sent_as_canonical_bytes_and_answered_in_lines() {
     assert_eq!(*seen, vec![encode(request.command()).unwrap()]);
 }
 
-/// A-2: an act touches no compositor and starts no module.
+/// A-2: an act starts no frontend and no module.
 #[test]
-fn a2_an_act_touches_no_compositor_and_starts_no_module() {
+fn a2_an_act_starts_no_frontend_and_no_module() {
     let rig = world(Start::Listens, CommandAnswer::Record(record()));
     rig.tasks();
     let _ = rig.starter().run(&request(&["fs:tasks.new-task?title=x"]));
-    assert_eq!(Recording::count(&rig.engine.opens), 0);
-    assert_eq!(Recording::count(&rig.engine.targets), 0);
+    assert_eq!(rig.frontends.started(), 0);
     assert_eq!(rig.window_count(), 0);
     assert_eq!(rig.starts(), 0);
 }

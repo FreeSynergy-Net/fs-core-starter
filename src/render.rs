@@ -1,26 +1,26 @@
-//! Cases 1 and 3: render a program in a window of the compositor, once per program.
+//! Cases 1 and 3: render a program through its frontend, once per program.
 //!
-//! Pattern: Template Method - the same fixed steps for every program: the package, the single-instance place, the modules, the window,
+//! Pattern: Template Method - the same fixed steps for every program: the package, the single-instance place, the modules, the frontend,
 //! the wait. The start frontend is resolved here, AFTER the command, from the program file (the format gives the program command only).
 
 use std::ffi::OsStr;
 use std::sync::Arc;
 
-use fs_compositor_contract::{ActorRef, EngineCode, EngineRefusal, OpenWindow, WindowRef};
 use fs_core_command::{FrontendName, Mode, Target};
 use fs_core_module::run::EnsureError;
 use fs_core_value::ProgramName;
 use fs_format_fsp::{Frontend, ProgramFile};
 
 use crate::exit::{Exit, Outcome};
+use crate::frontend::{FrontendHandle, FrontendRefusal};
 use crate::input::{QUIT, Request};
 use crate::instance::{Check, Claim, claim};
 use crate::package::{PackageFault, open_root, read_program_file};
 use crate::ports::AsMint;
 use crate::starter::{Starter, refused};
 
-/// The words a later start hands over are read as a request to show THIS window's program in the frontend it runs in (or in none named):
-/// nothing else is taken. A start that asks for another frontend would only raise the window and lose its request, so it is refused.
+/// The words a later start hands over are read as a request to show THIS frontend's program in the frontend it runs in (or in none named):
+/// nothing else is taken. A start that asks for another frontend would only raise the frontend and lose its request, so it is refused.
 fn is_a_start_of(program: &ProgramName, frontend: &FrontendName, words: &[String]) -> bool {
     Request::parse(OsStr::new(""), words).is_ok_and(|request| {
         let asked = match request.command().target() {
@@ -33,15 +33,8 @@ fn is_a_start_of(program: &ProgramName, frontend: &FrontendName, words: &[String
     })
 }
 
-pub(crate) fn engine_outcome(refusal: &EngineRefusal) -> Outcome {
-    let exit = match refusal.code() {
-        EngineCode::DelegationRequired | EngineCode::ActorMismatch => Exit::Forbidden,
-        _ => Exit::Failed,
-    };
-    Outcome::with_line(
-        exit,
-        format!("engine-refused: {}", refusal.clone().erase().name),
-    )
+pub(crate) fn frontend_outcome(refusal: FrontendRefusal) -> Outcome {
+    Outcome::with_line(Exit::Failed, format!("frontend-refused: {}", refusal.0))
 }
 
 fn start_frontend<'f>(
@@ -97,16 +90,11 @@ impl Starter<'_> {
         if let Err(outcome) = self.modules_of(&file) {
             return outcome;
         }
-        let window = match self.open(&program, &frontend.name) {
-            Ok(window) => window,
+        let running = match self.launch(&program, &frontend.name) {
+            Ok(running) => running,
             Err(outcome) => return outcome,
         };
-        let outcome = self.hold(&program, &frontend.name, window, serving.as_ref());
-        self.opened
-            .lock()
-            .expect("the list of opened programs is never poisoned")
-            .retain(|name| *name != program);
-        outcome
+        self.hold(&program, &frontend.name, running, serving.as_ref())
     }
 
     fn package(&self, program: &ProgramName) -> Result<ProgramFile, Outcome> {
@@ -140,31 +128,14 @@ impl Starter<'_> {
         Ok(())
     }
 
-    /// The first program opens a window of its own; a program started when the compositor already holds a window is opened as a target of
-    /// the SAME compositor (never a second one).
-    pub(crate) fn open(
+    /// Starts the frontend of `program` (one process of its own; it attaches to this host as a client).
+    pub(crate) fn launch(
         &self,
         program: &ProgramName,
         frontend: &FrontendName,
-    ) -> Result<WindowRef, Outcome> {
-        let mut opened = self
-            .opened
-            .lock()
-            .expect("the list of opened programs is never poisoned");
-        let unnamed = || Outcome::with_line(Exit::Failed, "frontend-unknown");
-        let result = if opened.is_empty() {
-            let actor: ActorRef = self
-                .stamps
-                .actor()
-                .ok_or_else(|| Outcome::with_line(Exit::Forbidden, "no-actor"))?;
-            let reference = self.names.frontend(program, frontend).ok_or_else(unnamed)?;
-            self.engine.open(OpenWindow::new(reference, actor))
-        } else {
-            let target = self.names.target(program, frontend).ok_or_else(unnamed)?;
-            self.engine.open_target(None, target)
-        };
-        let window = result.map_err(|refusal| engine_outcome(&refusal))?;
-        opened.push(program.clone());
-        Ok(window)
+    ) -> Result<Box<dyn FrontendHandle>, Outcome> {
+        self.frontends
+            .start(program, frontend, self.runtime)
+            .map_err(frontend_outcome)
     }
 }

@@ -92,7 +92,7 @@ fn d3_a_program_that_is_not_installed() {
     assert_eq!(rig.starts(), 0);
 }
 
-/// D-4: a module that cannot be started, or is not installed, exits `ModuleFailed` and names the module; no window opens.
+/// D-4: a module that cannot be started, or is not installed, exits `ModuleFailed` and names the module; no frontend starts.
 #[test]
 fn d4_a_module_that_cannot_start() {
     let rig = world(Start::Fails, idle());
@@ -135,7 +135,7 @@ fn d5_a_program_file_with_bad_syntax() {
     assert_eq!(lines[0], "refused: fsp-syntax");
 }
 
-/// D-7: only a program can be rendered in a window here; any other render target is refused.
+/// D-7: only a program can be rendered through a frontend here; any other render target is refused.
 #[test]
 fn d7_only_a_program_is_rendered() {
     let rig = world(Start::Listens, idle());

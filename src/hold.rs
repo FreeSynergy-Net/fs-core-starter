@@ -1,5 +1,5 @@
-//! The life of a program after its first window: it DETACHES when the window is closed with `Ok` (the modules and their workflows keep
-//! running in the starter process), a later start opens a window again, and only a quit ends it.
+//! The life of a program after its first frontend: it DETACHES when the frontend ends with `Ok` (the modules and their workflows keep
+//! running in the starter process), a later start starts a frontend again, and only a quit ends it.
 //!
 //! Pattern: State (shown / detached) - the loop over the two states of a running program, one place for the transitions.
 
@@ -7,14 +7,13 @@ use std::ffi::OsStr;
 use std::sync::mpsc::RecvTimeoutError;
 use std::time::Duration;
 
-use fs_compositor_contract::{EngineEvent, EventCursor, WindowExit, WindowRef};
 use fs_core_command::FrontendName;
 use fs_core_value::ProgramName;
 
 use crate::exit::{Exit, Outcome};
+use crate::frontend::{FrontendExit, FrontendHandle};
 use crate::input::Request;
 use crate::instance::Serving;
-use crate::render::engine_outcome;
 use crate::starter::Starter;
 
 /// The words a later start handed over ask the running program to end.
@@ -22,44 +21,41 @@ fn is_a_quit(words: &[String]) -> bool {
     Request::parse(OsStr::new(""), words).is_ok_and(|request| request.quit())
 }
 
-/// How the wait for a window ended.
+/// How the wait for a frontend ended.
 enum Waited {
-    /// The window ended with this exit.
-    Closed(WindowExit),
+    /// The frontend ended with this exit.
+    Ended(FrontendExit),
     /// A start asked the program to end.
     Quit,
-    /// The compositor refused.
-    Refused(Outcome),
 }
 
-/// What a program without a window waits for.
+/// What a program without a frontend waits for.
 enum Next {
-    /// A later start wants a window again.
+    /// A later start wants a frontend again.
     Reopen,
     /// The person quit the program.
     Quit,
 }
 
 impl Starter<'_> {
-    /// The program lives until it is quit: a window closed with `Ok` DETACHES (the modules and their workflows keep running in this
-    /// process, a later start of the same program opens a window again); a window that ends with a failure, a compositor refusal, or a
-    /// program with no instance socket (nothing could ask it for a window again) ends it as before.
+    /// The program lives until it is quit: a frontend that ends with `Ok` DETACHES (the modules and their workflows keep running in this
+    /// process, a later start of the same program starts a frontend again); a frontend that ends with a failure, or a program with no
+    /// instance socket (nothing could ask it for a frontend again) ends it as before.
     pub(crate) fn hold(
         &self,
         program: &ProgramName,
         frontend: &FrontendName,
-        first: WindowRef,
+        first: Box<dyn FrontendHandle>,
         serving: Option<&Serving>,
     ) -> Outcome {
-        let mut window = first;
+        let mut running = first;
         loop {
-            let exit = match self.wait(window, serving) {
+            let exit = match self.wait(running.as_mut(), serving) {
                 Waited::Quit => return Outcome::done(),
-                Waited::Refused(outcome) => return outcome,
-                Waited::Closed(exit) => exit,
+                Waited::Ended(exit) => exit,
             };
             let ended = Outcome {
-                exit: Exit::of_window(exit),
+                exit: Exit::of_frontend(exit),
                 lines: Vec::new(),
             };
             let Some(serving) = serving else {
@@ -68,22 +64,18 @@ impl Starter<'_> {
             if ended.exit != Exit::Ok {
                 return ended;
             }
-            self.opened
-                .lock()
-                .expect("the list of opened programs is never poisoned")
-                .retain(|name| name != program);
             match self.detached(serving) {
                 Next::Quit => return Outcome::done(),
                 Next::Reopen => {}
             }
-            window = match self.open(program, frontend) {
-                Ok(window) => window,
+            running = match self.launch(program, frontend) {
+                Ok(running) => running,
                 Err(outcome) => return outcome,
             };
         }
     }
 
-    /// Waits while no window is shown: a later start asks for a window again, or a quit ends the program.
+    /// Waits while no frontend runs: a later start asks for a frontend again, or a quit ends the program.
     fn detached(&self, serving: &Serving) -> Next {
         loop {
             match serving
@@ -98,35 +90,20 @@ impl Starter<'_> {
         }
     }
 
-    /// Waits until the window ends. A later start of the same program raises it; a quit ends the program.
-    fn wait(&self, window: WindowRef, serving: Option<&Serving>) -> Waited {
-        let mut cursor = EventCursor::first();
+    /// Waits until the frontend ends. A later start of the same program raises it; a quit ends the program.
+    fn wait(&self, running: &mut dyn FrontendHandle, serving: Option<&Serving>) -> Waited {
         loop {
-            match self.engine.events(cursor) {
-                Ok(batch) => {
-                    for event in &batch.events {
-                        if let EngineEvent::WindowClosed {
-                            window: closed,
-                            exit,
-                            ..
-                        } = event
-                            && *closed == window
-                        {
-                            return Waited::Closed(*exit);
-                        }
-                    }
-                    cursor = batch.next;
-                }
-                Err(refusal) => return Waited::Refused(engine_outcome(&refusal)),
+            if let Some(exit) = running.exit() {
+                return Waited::Ended(exit);
             }
             if let Some(serving) = serving {
                 while let Ok(words) = serving.starts.try_recv() {
                     if is_a_quit(&words) {
-                        // the window is closed through the engine first, never just dropped
-                        let _ = self.engine.close(window);
+                        // the frontend is asked to end first, never just dropped
+                        running.stop();
                         return Waited::Quit;
                     }
-                    let _ = self.engine.raise(window);
+                    running.raise();
                 }
             }
             std::thread::sleep(self.timing.poll.max(Duration::from_millis(1)));

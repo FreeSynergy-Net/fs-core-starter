@@ -3,26 +3,14 @@
 mod caps;
 #[path = "cfg_scan.rs"]
 mod cfg_scan;
-#[path = "clock_window.rs"]
-mod clock_window;
 #[path = "compile_fail.rs"]
 mod compile_fail;
 #[path = "context_refs.rs"]
 mod context_refs;
 #[path = "decision_rows.rs"]
 mod decision_rows;
-#[path = "demo_rows.rs"]
-mod demo_rows;
-#[path = "demo_views.rs"]
-mod demo_views;
-#[path = "demo_window.rs"]
-mod demo_window;
-#[path = "demo_window_text.rs"]
-mod demo_window_text;
 #[path = "door.rs"]
 mod door;
-#[path = "groups_clock.rs"]
-mod groups_clock;
 #[path = "groups_decisions.rs"]
 mod groups_decisions;
 #[path = "groups_install.rs"]
@@ -47,10 +35,6 @@ mod listing;
 mod lists;
 #[path = "lists_mcp.rs"]
 mod lists_mcp;
-#[path = "menu_window.rs"]
-mod menu_window;
-#[path = "menu_window_text.rs"]
-mod menu_window_text;
 #[path = "names.rs"]
 mod names;
 #[path = "notations.rs"]
@@ -148,10 +132,9 @@ pub fn main() {
     platform_os_rows::probe_and_exit();
     let request = request();
     let install = install::Install::find();
-    let groups: [&[Row]; 11] = [
+    let groups: [&[Row]; 9] = [
         &ROWS,
         &groups_install::ROWS,
-        &groups_clock::ROWS,
         &groups_record::ROWS,
         &groups_more::ROWS,
         &groups_platform::ROWS,
@@ -159,7 +142,6 @@ pub fn main() {
         &groups_surfaces::ROWS,
         &groups_decisions::ROWS,
         &listing::ROWS,
-        &demo_rows::ROWS,
     ];
     let verdicts: Vec<(&str, Verdict)> = groups
         .into_iter()

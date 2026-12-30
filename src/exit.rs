@@ -1,16 +1,17 @@
 //! The exit codes of the starter and what an outcome is.
 //!
-//! Pattern: Value Object - a closed set of exits, each with one stable code; the one `match` that maps a refusal or a window exit to an
+//! Pattern: Value Object - a closed set of exits, each with one stable code; the one `match` that maps a refusal or a frontend exit to an
 //! exit lives here.
 
-use fs_compositor_contract::WindowExit;
 use fs_core_command::RefusalCode;
+
+use crate::frontend::FrontendExit;
 
 /// How a start ended. The codes are stable; a script may read them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Exit {
-    /// Done: the act answered, or the window was closed by the person.
+    /// Done: the act answered, or the frontend was closed by the person.
     Ok,
     /// Something failed that is none of the cases below.
     Failed,
@@ -24,7 +25,7 @@ pub enum Exit {
     NotInstalled,
     /// A module the program needs cannot be started.
     ModuleFailed,
-    /// The window ended because the contract was broken.
+    /// The frontend ended because the contract was broken.
     Contract,
 }
 
@@ -56,13 +57,13 @@ impl Exit {
         }
     }
 
-    /// The exit of a window that ended.
+    /// The exit of a frontend that ended.
     #[must_use]
-    pub fn of_window(exit: WindowExit) -> Self {
+    pub fn of_frontend(exit: FrontendExit) -> Self {
         match exit {
-            WindowExit::Ok => Self::Ok,
-            WindowExit::Usage => Self::Usage,
-            WindowExit::Contract => Self::Contract,
+            FrontendExit::Ok => Self::Ok,
+            FrontendExit::Usage => Self::Usage,
+            FrontendExit::Contract => Self::Contract,
             _ => Self::Failed,
         }
     }

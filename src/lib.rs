@@ -1,13 +1,13 @@
 //! The starter of the new core: one input in, one window or one answer out. It knows no notation itself.
 //!
 //! The job: take ONE input, hand it to its format, find the owner of the target, ask the module host to start
-//! what is needed, hand `Render` to the compositor or `Act` to the workflow host, and write the output through the format. Nothing else. No
-//! drawing crate and no engine is in its tree; the compositor is reached through its contract only.
+//! what is needed, hand `Render` to the frontend or `Act` to the workflow host, and write the output through the format. Nothing else. No
+//! drawing crate, no engine and no compositor is in its tree: the frontend binary (the window) attaches to the starter as a client.
 //!
 //! * [`Request`]: arguments and the name the starter was called by become the one command (the command-line format reads them).
 //! * [`Starter`], [`Parts`]: the one entry; `run` gives an [`Outcome`] with an [`Exit`].
-//! * [`StampSource`], [`Names`], [`ActPort`]: the three ports of what the starter does not own (the door side, the compositor's names, the
-//!   workflow host).
+//! * [`StampSource`], [`ActPort`], [`FrontendRun`]: the ports of what the starter does not own (the door side, the workflow host, the
+//!   frontend binary).
 //! * [`instance`]: the single-instance socket of a program window.
 //!
 //! Pattern: Facade over ports (see [`Starter`]).
@@ -20,6 +20,7 @@ mod act;
 pub mod attach_host;
 pub mod clock;
 mod exit;
+pub mod frontend;
 mod hold;
 pub mod input;
 pub mod instance;
@@ -34,6 +35,7 @@ pub use attach_host::{
 };
 pub use clock::{Clock, MonotonicClock, open_installed};
 pub use exit::{Exit, Outcome};
+pub use frontend::{FrontendExit, FrontendHandle, FrontendRefusal, FrontendRun};
 pub use input::Request;
-pub use ports::{ActPort, AsMint, Names, StampSource};
+pub use ports::{ActPort, AsMint, StampSource};
 pub use starter::{Parts, Starter, Timing};

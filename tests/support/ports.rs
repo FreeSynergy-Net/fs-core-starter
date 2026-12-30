@@ -1,21 +1,18 @@
-//! The fakes of the starter's ports: the door side, the compositor's names, the workflow host and a recording view of the fake compositor.
+//! The fakes of the starter's ports: the door side, the workflow host and the start of frontends, recording what the starter did.
 //!
 //! Pattern: Test Double - each one scripted by the row; the recording view counts the words the starter used.
 
 #![allow(dead_code)]
 
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::{Arc, Mutex};
 
-use fs_compositor_contract::{
-    ActorRef, Closed, Engine, EngineRefusal, EngineStatus, EventBatch, EventCursor, FrontendRef,
-    LookRef, OpenWindow, Picture, Size, Target, WindowRef,
-};
-use fs_compositor_kit::FakeEngine;
 use fs_connection_local::Signed;
 use fs_core_command::FrontendName;
 use fs_core_command::{Command, CommandAnswer, encode};
-use fs_core_starter::{ActPort, Names, StampSource};
+use fs_core_starter::{
+    ActPort, FrontendExit, FrontendHandle, FrontendRefusal, FrontendRun, StampSource,
+};
 use fs_core_value::ModuleName;
 use fs_core_value::{PartyKind, PersonRef, ProgramName, Reference};
 
@@ -50,30 +47,6 @@ impl StampSource for FakeDoor {
             signature: [0; 64],
         })
     }
-
-    fn actor(&self) -> Option<ActorRef> {
-        Some(ActorRef(person()))
-    }
-}
-
-pub struct FakeNames;
-
-impl Names for FakeNames {
-    fn frontend(&self, program: &ProgramName, frontend: &FrontendName) -> Option<FrontendRef> {
-        Some(FrontendRef(reference(&format!(
-            "urn:fs:frontend:{program}:{frontend}"
-        ))))
-    }
-
-    fn target(&self, program: &ProgramName, frontend: &FrontendName) -> Option<Target> {
-        let reference_of = self.frontend(program, frontend)?;
-        Some(Target {
-            kind: reference_of.0.clone(),
-            record: None,
-            frontend: Some(reference_of),
-            program: Some(reference(&format!("urn:fs:program:{program}"))),
-        })
-    }
 }
 
 /// The workflow host: records the canonical bytes of every command it was given and answers as scripted.
@@ -89,62 +62,89 @@ impl ActPort for FakeActs {
     }
 }
 
-/// The fake compositor, as the view of the delegated stamp of the person, counting the words the starter used.
-pub struct Recording {
-    pub view: fs_compositor_kit::FakeView,
-    pub opens: AtomicU32,
-    pub targets: AtomicU32,
+/// One frontend the starter started: what it was started for, and how it is to end (the row sets `exit`).
+pub struct Run {
+    pub program: ProgramName,
+    pub frontend: FrontendName,
+    pub exit: Mutex<Option<FrontendExit>>,
     pub raises: AtomicU32,
+    pub stopped: AtomicU32,
 }
 
-impl Recording {
-    pub fn new(engine: &FakeEngine) -> Self {
-        Self {
-            view: engine.as_subject(person()),
-            opens: AtomicU32::new(0),
-            targets: AtomicU32::new(0),
-            raises: AtomicU32::new(0),
-        }
+struct Handle(Arc<Run>);
+
+impl FrontendHandle for Handle {
+    fn exit(&mut self) -> Option<FrontendExit> {
+        *self.0.exit.lock().unwrap()
     }
 
-    pub fn count(counter: &AtomicU32) -> u32 {
-        counter.load(Ordering::SeqCst)
+    fn raise(&mut self) {
+        self.0.raises.fetch_add(1, Ordering::SeqCst);
+    }
+
+    fn stop(&mut self) {
+        self.0.stopped.fetch_add(1, Ordering::SeqCst);
+        *self.0.exit.lock().unwrap() = Some(FrontendExit::Ok);
     }
 }
 
-impl Engine for Recording {
-    fn open(&self, request: OpenWindow) -> Result<WindowRef, EngineRefusal> {
-        self.opens.fetch_add(1, Ordering::SeqCst);
-        self.view.open(request)
+/// The fake start of frontends: it records every start, and a row ends a frontend by setting its exit.
+#[derive(Default)]
+pub struct Frontends {
+    pub runs: Mutex<Vec<Arc<Run>>>,
+    pub refuse: Mutex<Option<&'static str>>,
+}
+
+impl Frontends {
+    /// How many frontends were started.
+    pub fn started(&self) -> usize {
+        self.runs.lock().unwrap().len()
     }
 
-    fn open_target(
+    /// The frontends that run now (no exit set).
+    pub fn running(&self) -> Vec<Arc<Run>> {
+        self.runs
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|run| run.exit.lock().unwrap().is_none())
+            .cloned()
+            .collect()
+    }
+
+    /// The raises of all frontends together.
+    pub fn raises(&self) -> u32 {
+        self.runs
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|run| run.raises.load(Ordering::SeqCst))
+            .sum()
+    }
+}
+
+impl FrontendRun for Frontends {
+    fn start(
         &self,
-        window: Option<WindowRef>,
-        target: Target,
-    ) -> Result<WindowRef, EngineRefusal> {
-        self.targets.fetch_add(1, Ordering::SeqCst);
-        self.view.open_target(window, target)
+        program: &ProgramName,
+        frontend: &FrontendName,
+        _: &std::path::Path,
+    ) -> Result<Box<dyn FrontendHandle>, FrontendRefusal> {
+        if let Some(word) = *self.refuse.lock().unwrap() {
+            return Err(FrontendRefusal(word));
+        }
+        let run = Arc::new(Run {
+            program: program.clone(),
+            frontend: frontend.clone(),
+            exit: Mutex::new(None),
+            raises: AtomicU32::new(0),
+            stopped: AtomicU32::new(0),
+        });
+        self.runs.lock().unwrap().push(Arc::clone(&run));
+        Ok(Box::new(Handle(run)))
     }
+}
 
-    fn render(&self, target: Target, size: Size, look: LookRef) -> Result<Picture, EngineRefusal> {
-        self.view.render(target, size, look)
-    }
-
-    fn raise(&self, window: WindowRef) -> Result<(), EngineRefusal> {
-        self.raises.fetch_add(1, Ordering::SeqCst);
-        self.view.raise(window)
-    }
-
-    fn close(&self, window: WindowRef) -> Result<Closed, EngineRefusal> {
-        self.view.close(window)
-    }
-
-    fn status(&self) -> EngineStatus {
-        self.view.status()
-    }
-
-    fn events(&self, since: EventCursor) -> Result<EventBatch, EngineRefusal> {
-        self.view.events(since)
-    }
+pub fn count(counter: &AtomicU32) -> u32 {
+    counter.load(Ordering::SeqCst)
 }

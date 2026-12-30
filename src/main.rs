@@ -1,5 +1,5 @@
 //! The binary: reads the input, builds the module host over the install folder and runs the one request. At present the door, the
-//! compositor and the workflow host are not wired (see `fs_core_starter::unwired`): a syntax refusal, a program that is not installed and
+//! frontend and the workflow host are not wired (see `fs_core_starter::unwired`): a syntax refusal, a program that is not installed and
 //! a module that cannot start are real; everything behind a missing part is refused with a code.
 //!
 //! Pattern: Composition Root - the only place that chooses the real parts behind the ports.
@@ -11,7 +11,7 @@ fn main() -> std::process::ExitCode {
     use fs_core_command::CommandAnswer;
     use fs_core_format_command_line::answer_lines;
     use fs_core_module::run::{Levels, Limits, ModuleHost, ProcessStarter};
-    use fs_core_starter::unwired::{NoCompositor, NoDoor, NoNames, NoWorkflowHost};
+    use fs_core_starter::unwired::{NoDoor, NoFrontend, NoWorkflowHost};
     use fs_core_starter::{Exit, MonotonicClock, Parts, Request, Starter, Timing, open_installed};
 
     let mut arguments = std::env::args_os();
@@ -49,10 +49,9 @@ fn main() -> std::process::ExitCode {
     );
     let starter = Starter::new(Parts {
         modules,
-        engine: &NoCompositor,
+        frontends: &NoFrontend,
         acts: &NoWorkflowHost,
         stamps: &NoDoor,
-        names: &NoNames,
         runtime: &runtime,
         timing: Timing::default(),
     });

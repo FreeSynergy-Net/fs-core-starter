@@ -1,7 +1,7 @@
-//! Case 3: one window per program. A second start of the same program connects to the instance socket, hands over its words and ends; a
-//! start of ANOTHER program in the same compositor is opened as a target of it, never as a second compositor.
+//! Case 3: one frontend per program. A second start of the same program connects to the instance socket, hands over its words and ends; a
+//! start of ANOTHER program starts a frontend of its own.
 //!
-//! Pattern: Conformance rows - one test per rule; real Unix sockets in a private temporary runtime folder, the compositor is a fake.
+//! Pattern: Conformance rows - one test per rule; real Unix sockets in a private temporary runtime folder, the frontends are fakes.
 
 #![cfg(unix)]
 
@@ -12,11 +12,9 @@ use std::os::unix::net::UnixListener;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use fs_compositor_contract::Engine as _;
 use fs_core_command::CommandAnswer;
 use fs_core_starter::instance::{Check, Claim, SOCKET_SUFFIX, claim};
 use fs_core_starter::{Exit, Outcome, Request};
-use support::ports::Recording;
 use support::{Start, arguments, name, private, program_text, record, world};
 
 fn request(word: &str) -> Request {
@@ -37,7 +35,7 @@ fn check() -> Check {
     Arc::new(is_a_start)
 }
 
-/// C-1: a second start of the same program ends at once, opens no second window, starts no module again, and the first window is raised.
+/// C-1: a second start of the same program ends at once, starts no second frontend, starts no module again, and the first frontend is raised.
 #[test]
 fn c1_a_second_start_of_the_same_program_hands_over_and_ends() {
     let rig = world(Start::Listens, idle());
@@ -48,12 +46,12 @@ fn c1_a_second_start_of_the_same_program_hands_over_and_ends() {
         rig.windows(1);
         let second = starter.run(&request("tasks"));
         assert_eq!(second, Outcome::done());
-        assert_eq!(rig.engine.status().windows.len(), 1);
-        assert_eq!(Recording::count(&rig.engine.opens), 1);
+        assert_eq!(rig.frontends.running().len(), 1);
+        assert_eq!(rig.frontends.started(), 1);
         assert_eq!(rig.starts(), 1);
         let began = Instant::now();
-        while Recording::count(&rig.engine.raises) == 0 {
-            assert!(began.elapsed() < WAIT, "the window was not raised");
+        while rig.frontends.raises() == 0 {
+            assert!(began.elapsed() < WAIT, "the frontend was not raised");
             std::thread::sleep(Duration::from_millis(2));
         }
         rig.end(1, &["tasks"]);
@@ -61,9 +59,9 @@ fn c1_a_second_start_of_the_same_program_hands_over_and_ends() {
     });
 }
 
-/// C-2: a start of ANOTHER program, while the compositor holds a window, is opened with `open_target` of the SAME compositor.
+/// C-2: a start of ANOTHER program, while a frontend runs, starts a frontend of its own (one process per program).
 #[test]
-fn c2_another_program_is_a_target_of_the_same_compositor() {
+fn c2_another_program_starts_its_own_frontend() {
     let rig = world(Start::Listens, idle());
     rig.tasks();
     rig.program("notes", &program_text("notes", &[], &[("page", true)]));
@@ -72,23 +70,18 @@ fn c2_another_program_is_a_target_of_the_same_compositor() {
         let first = scope.spawn(|| starter.run(&request("tasks")));
         rig.windows(1);
         let second = scope.spawn(|| starter.run(&request("notes")));
-        let windows = rig.windows(2);
-        assert_eq!(Recording::count(&rig.engine.opens), 1);
-        assert_eq!(Recording::count(&rig.engine.targets), 1);
-        assert_eq!(
-            windows
-                .iter()
-                .filter(|w| w.state.target.program.is_some())
-                .count(),
-            1
-        );
+        let runs = rig.windows(2);
+        assert_eq!(rig.frontends.started(), 2);
+        let mut programs: Vec<String> = runs.iter().map(|run| run.program.to_string()).collect();
+        programs.sort();
+        assert_eq!(programs, ["notes", "tasks"]);
         rig.end(2, &["tasks", "notes"]);
         assert_eq!(first.join().unwrap().exit, Exit::Ok);
         assert_eq!(second.join().unwrap().exit, Exit::Ok);
     });
 }
 
-/// C-3: the socket of the program is gone when the program has ended (a closed window only detaches).
+/// C-3: the socket of the program is gone when the program has ended (a closed frontend only detaches).
 #[test]
 fn c3_the_socket_is_removed_when_the_program_ends() {
     let rig = world(Start::Listens, idle());
@@ -100,7 +93,7 @@ fn c3_the_socket_is_removed_when_the_program_ends() {
         rig.windows(1);
         assert!(socket.exists());
         rig.close_all(1);
-        // the window is gone, the program is not: the socket stays until the program is quit
+        // the frontend is gone, the program is not: the socket stays until the program is quit
         std::thread::sleep(Duration::from_millis(100));
         assert!(socket.exists());
         rig.quit("notes");
@@ -123,7 +116,7 @@ fn c4_a_left_over_socket_is_replaced() {
     });
 }
 
-/// C-5: words the running window does not read as a start are refused (`accepted = false`), and nothing is queued.
+/// C-5: words the running frontend does not read as a start are refused (`accepted = false`), and nothing is queued.
 #[test]
 fn c5_words_that_are_no_start_are_not_taken() {
     let rig = world(Start::Listens, idle());
