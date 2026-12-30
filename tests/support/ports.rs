@@ -31,6 +31,7 @@ pub fn person() -> PersonRef {
 /// The door side: the id of the connection is the stamp; an act carries a fixed stamp, or none.
 pub struct FakeDoor {
     pub act_stamp: bool,
+    pub names_actor: bool,
 }
 
 impl StampSource for FakeDoor {
@@ -46,6 +47,10 @@ impl StampSource for FakeDoor {
             bytes: vec![7; 16],
             signature: [0; 64],
         })
+    }
+
+    fn actor(&self) -> Option<PersonRef> {
+        self.names_actor.then(person)
     }
 }
 

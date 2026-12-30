@@ -131,3 +131,18 @@ fn b7_a_refused_frontend_start_is_a_failure_with_its_word() {
         (Exit::Failed, vec!["frontend-refused: not-wired".to_owned()])
     );
 }
+
+/// B-8: the door names nobody: no frontend starts, the exit is `Forbidden` with the word `no-actor` (a gate before the start, fail closed).
+#[test]
+fn b8_no_person_means_no_frontend() {
+    let mut rig = world(Start::Listens, idle());
+    rig.tasks();
+    rig.door.names_actor = false;
+    let request = Request::parse(OsStr::new("fs-core-starter"), &arguments(&["tasks"])).unwrap();
+    let outcome = rig.starter().run(&request);
+    assert_eq!(
+        (outcome.exit, outcome.lines),
+        (Exit::Forbidden, vec!["no-actor".to_owned()])
+    );
+    assert_eq!(rig.frontends.started(), 0);
+}
