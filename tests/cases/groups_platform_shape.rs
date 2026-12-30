@@ -123,7 +123,7 @@ pub const ROWS: [Row; 15] = [
     },
     Row {
         id: "platform-away-is-refusal",
-        check: crate::runner::platform_os_rows::away_is_refusal,
+        check: crate::runner::platform_source_rows::away_is_refusal,
     },
     Row {
         id: "platform-distro-unknown",

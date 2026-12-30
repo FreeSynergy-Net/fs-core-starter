@@ -61,6 +61,8 @@ mod outcome_rows;
 mod platform_os_rows;
 #[path = "platform_scan.rs"]
 mod platform_scan;
+#[path = "platform_source_rows.rs"]
+mod platform_source_rows;
 #[path = "records_host.rs"]
 mod records_host;
 #[path = "rows.rs"]

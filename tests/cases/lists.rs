@@ -1,7 +1,7 @@
 //! The rows of the list parameters: the same target text with a list is read by the command line, the markdown link and the `<fs-object>` into
 //! the same `Command` bytes, and what must be refused is refused in each of them.
 //!
-//! The notations that hold a list but are not built (the workflow step: C12; the MCP call: C10; the program file has no parameter site by ruling) are named in the verdict of the rows that list them, so a row with such a clause stays red and says which clause.
+//! The notations that hold a list but are not built (the workflow step; the MCP call; the program file has no parameter site by ruling) are named in the verdict of the rows that list them, so a row with such a clause stays red and says which clause.
 //!
 //! Pattern: Table of rows - one function per row, helpers shared.
 
@@ -232,7 +232,7 @@ pub fn one_write_form() -> Verdict {
 
 /// A parameter value that looks like a context reference is a plain text everywhere: the command line, the markdown link and the `<fs-object>`
 /// give the same bytes, the parameter decodes to `Param::Text` with the text as written, and the workflow step reader keeps it as a literal.
-/// The MCP call (C10) is open; the program file has no parameter site by ruling.
+/// The MCP call is open; the program file has no parameter site by ruling.
 pub fn not_sniffed() -> Verdict {
     for text in [".input.x", ".subject", ".step.first.id"] {
         let bytes = match same(&format!("fs:tasks.new-task?title={text}")) {

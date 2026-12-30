@@ -2,7 +2,7 @@
 //!
 //! The window follows the language object through `LanguageWindow` and `Follower` of `fs-core-object-text` (the live view of the object host's
 //! `me` object); the texts are text objects (`Mf2Texts`, one id holds every language). The clock window of the compositor draws the same texts
-//! through its `Views` port in C11's rows (w1-w5, repo clock-language); this file proves the language path without the compositor, so the
+//! through its `Views` port in the rows of the clock-language repo (w1-w5); this file proves the language path without the compositor, so the
 //! compositor crates stay free of the object text crate.
 //!
 //! Pattern: Table of rows - one function per row.
@@ -81,7 +81,7 @@ pub fn clock_language() -> Verdict {
         return red(format!("after the change the window shows {after:?}"));
     }
     green(
-        "one change of the language object shows both clock texts in the new language at the next read, the instant stays; the compositor draw of the same views is C11's rows w1-w5",
+        "one change of the language object shows both clock texts in the new language at the next read, the instant stays; the compositor draw of the same views is in the rows w1-w5 of the clock-language repo",
     )
 }
 
