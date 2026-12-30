@@ -134,6 +134,10 @@ impl Starter<'_> {
         program: &ProgramName,
         frontend: &FrontendName,
     ) -> Result<Box<dyn FrontendHandle>, Outcome> {
+        // the gate before any start: the door names the person, or nothing starts (fail closed)
+        if self.stamps.actor().is_none() {
+            return Err(Outcome::with_line(Exit::Forbidden, "no-actor"));
+        }
         self.frontends
             .start(program, frontend, self.runtime)
             .map_err(frontend_outcome)

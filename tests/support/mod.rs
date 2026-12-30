@@ -78,7 +78,10 @@ pub fn world(start: Start, answer: CommandAnswer) -> World {
             seen: std::sync::Mutex::new(Vec::new()),
             answer,
         },
-        door: FakeDoor { act_stamp: true },
+        door: FakeDoor {
+            act_stamp: true,
+            names_actor: true,
+        },
         start,
         dir,
     }

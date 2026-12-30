@@ -5,7 +5,7 @@
 
 use fs_connection_local::Signed;
 use fs_core_command::{CodeWord, Command, CommandAnswer, FrontendName, Refusal, RefusalCode};
-use fs_core_value::{ModuleName, ProgramName};
+use fs_core_value::{ModuleName, PersonRef, ProgramName};
 
 use crate::frontend::{FrontendHandle, FrontendRefusal, FrontendRun};
 use crate::ports::{ActPort, StampSource};
@@ -22,6 +22,10 @@ impl StampSource for NoDoor {
     }
 
     fn for_act(&self) -> Option<Signed> {
+        None
+    }
+
+    fn actor(&self) -> Option<PersonRef> {
         None
     }
 }
