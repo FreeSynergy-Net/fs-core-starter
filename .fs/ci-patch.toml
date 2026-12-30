@@ -1,0 +1,22 @@
+# CI evidence variant (NEVER on a landing head): the starter's own lib, bin and plain rows against the neighbour heads by full sha; dev-dependencies cut to tempfile, the case runner and its rows are not in this twin.
+[registries.freesynergy]
+index = "sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/"
+
+[patch.freesynergy]
+fs-core-code = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
+fs-core-command = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
+fs-core-format = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "c0cc61e61ea290eccce03bb3204da074962f4d96" }
+fs-core-format-command-line = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "c0cc61e61ea290eccce03bb3204da074962f4d96" }
+fs-core-format-path = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "c0cc61e61ea290eccce03bb3204da074962f4d96" }
+fs-core-format-target = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "c0cc61e61ea290eccce03bb3204da074962f4d96" }
+fs-core-module = { git = "https://github.com/FreeSynergy-Net/fs-core-module", rev = "8062adc3e2caad146222973b4683ded02361f435" }
+fs-core-registry = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
+fs-core-time = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
+fs-core-value = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
+fs-format-fsp = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "c0cc61e61ea290eccce03bb3204da074962f4d96" }
+fs-core-format-finding = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "c0cc61e61ea290eccce03bb3204da074962f4d96" }
+fs-core-format-synonyms = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "c0cc61e61ea290eccce03bb3204da074962f4d96" }
+fs-connection-local = { git = "https://github.com/FreeSynergy-Net/fs-connection-local", rev = "95fb7410fb3be7cf20d2620c3e24d73b8ab0df56" }
+fs-connection-local-contract = { git = "https://github.com/FreeSynergy-Net/fs-connection-local", rev = "95fb7410fb3be7cf20d2620c3e24d73b8ab0df56" }
+fs-core-os = { git = "https://github.com/FreeSynergy-Net/fs-core-os", rev = "4ea0548e8d7d6ea356ba231490d645f88ec38ad3" }
+fs-os-unix-peer = { git = "https://github.com/FreeSynergy-Net/fs-os-unix", rev = "9e2c929ac7d920cbb70672993802e103cc4b93dc" }
