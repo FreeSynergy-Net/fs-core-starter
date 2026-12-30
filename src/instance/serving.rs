@@ -53,7 +53,7 @@ pub fn serve_one(
 ) {
     let _ = stream.set_read_timeout(Some(wait));
     let _ = stream.set_write_timeout(Some(wait));
-    let mut stream = fs_core_os::local_link(stream);
+    let mut stream = fs_os_unix_peer::local_link(stream);
     if accept(&stream).is_err() {
         return;
     }

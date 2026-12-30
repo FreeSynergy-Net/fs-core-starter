@@ -21,6 +21,8 @@ fs-connection-local-contract = { version = "0.1.0", registry = "freesynergy" }
 fs-connection-local = { version = "0.1.0", registry = "freesynergy" }
 # The OS facts: the private runtime folder, the trusted path of a package folder.
 fs-core-os = { version = "0.1.0", registry = "freesynergy" }
+# The unix node: this process's peer facts and the link over a unix socket stream.
+fs-os-unix-peer = { version = "0.1.0", registry = "freesynergy" }
 # The module host: it starts what a program needs.
 fs-core-module = { version = "0.1.0", registry = "freesynergy" }
 # The entry contract of the display: the six words. Never the drawing parts.

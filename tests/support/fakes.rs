@@ -14,7 +14,9 @@ use std::time::Duration;
 
 use capnp::message::Builder;
 use fs_connection_local::frame::FrameError;
-use fs_connection_local::{Answer, Audit, Checker, ConnectionFacts, Handler, Signed, accept, serve};
+use fs_connection_local::{
+    Answer, Audit, Checker, ConnectionFacts, Handler, Signed, accept, serve,
+};
 use fs_connection_local_contract::module_capnp::module::hello_results;
 use fs_connection_local_contract::{Answer as Wire, Word, encode_answer, split_call};
 use fs_core_module::run::{Child, Held, StartSpec, Starter};
@@ -67,7 +69,7 @@ pub fn listen(socket: &Path) {
         for stream in listener.incoming() {
             let Ok(stream) = stream else { return };
             std::thread::spawn(move || {
-                let mut link = fs_core_os::local_link(stream);
+                let mut link = fs_os_unix_peer::local_link(stream);
                 let accepted = accept(&link).unwrap();
                 let _ = serve(&mut link, &accepted, &Rule, &Hello, &Quiet);
             });

@@ -6,8 +6,8 @@
 
 mod support;
 
-use fs_core_command::{CommandAnswer, RefusalCode};
 use fs_connection_local::Signed;
+use fs_core_command::{CommandAnswer, RefusalCode};
 use fs_core_starter::unwired::{NOT_WIRED, NoWorkflowHost};
 use fs_core_starter::{ActPort as _, Exit};
 use support::{Start, arguments, record, world};

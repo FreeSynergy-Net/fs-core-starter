@@ -65,7 +65,7 @@ pub fn claim(
 ) -> Claim {
     let name = format!("{program}{SOCKET_SUFFIX}");
     for _ in 0..2 {
-        let Ok(dir) = fs_core_os::this_node()
+        let Ok(dir) = fs_os_unix_peer::this_node()
             .private_folder()
             .open_private(runtime)
         else {

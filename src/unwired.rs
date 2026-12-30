@@ -3,12 +3,12 @@
 //! Pattern: Null Object - every port answers "not available" in the way its contract allows, so the real parts (reading the input, finding
 //! the package, starting the modules) run and everything behind a missing part is refused with a code, never faked.
 
-use fs_core_command::{CodeWord, Command, CommandAnswer, FrontendName, Refusal, RefusalCode};
 use fs_compositor_contract::{
     ActorRef, Closed, Engine, EngineCode, EngineReadiness, EngineRefusal, EngineStatus, EventBatch,
     EventCursor, FrontendRef, LookRef, OpenWindow, Picture, Size, Target, WindowRef, refuse,
 };
 use fs_connection_local::Signed;
+use fs_core_command::{CodeWord, Command, CommandAnswer, FrontendName, Refusal, RefusalCode};
 use fs_core_value::{ModuleName, ProgramName};
 
 use crate::ports::{ActPort, Names, StampSource};

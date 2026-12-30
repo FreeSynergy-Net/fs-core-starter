@@ -38,9 +38,11 @@ fn main() -> std::process::ExitCode {
         eprintln!("install-folder-refused");
         return std::process::ExitCode::from(Exit::Failed.code());
     };
+    let node = fs_os_unix_peer::this_node();
     let modules = ModuleHost::new(
+        node,
         installed,
-        Box::new(ProcessStarter::passing(["XDG_RUNTIME_DIR"])),
+        Box::new(ProcessStarter::passing(node, ["XDG_RUNTIME_DIR"])),
         &runtime,
         Limits::default(),
         Levels::default(),

@@ -11,10 +11,10 @@ use std::time::Duration;
 
 use capnp::message::ReaderOptions;
 use capnp::serialize;
-use fs_core_command::{Command, Mode, Param, ParamName, Target, encode};
 use fs_connection_local::{Answer, ConnectionFacts, Handler};
 use fs_connection_local_contract::records_capnp::page;
 use fs_connection_local_contract::{Acting, ConnectionId, PeerFacts};
+use fs_core_command::{Command, Mode, Param, ParamName, Target, encode};
 use fs_core_door_client::DoorClient;
 use fs_core_door_service::{Decider, Declined, DoorKey, MintRequest, Minter};
 use fs_core_object_host::{KindData, ObjectHost};

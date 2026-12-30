@@ -174,12 +174,15 @@ impl DemoWindow {
                 g.width(),
                 g.height()
             ));
-            node.children.iter().for_each(|child| walk(child, depth + 1, out));
+            node.children
+                .iter()
+                .for_each(|child| walk(child, depth + 1, out));
         }
         let mut out = String::new();
         let png = self.picture();
         if png.len() >= 24 {
-            let word = |at: usize| u32::from_be_bytes([png[at], png[at + 1], png[at + 2], png[at + 3]]);
+            let word =
+                |at: usize| u32::from_be_bytes([png[at], png[at + 1], png[at + 2], png[at + 3]]);
             out.push_str(&format!("png {} x {}\n", word(16), word(20)));
         }
         if let Some(root) = &self.last.lock().expect("the note lock").root {
@@ -256,7 +259,12 @@ impl DemoWindow {
         // The weekday is formatted by the caller until the clock window formats day names through the person's language.
         self.views.clock.set_instant(Instant {
             time: "12:30".to_owned(),
-            day: if tag.starts_with("de") { "Montag" } else { "Monday" }.to_owned(),
+            day: if tag.starts_with("de") {
+                "Montag"
+            } else {
+                "Monday"
+            }
+            .to_owned(),
         });
         self.views.redraw.store(true, Ordering::SeqCst);
         drop(state);

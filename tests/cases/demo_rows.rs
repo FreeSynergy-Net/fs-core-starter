@@ -113,7 +113,10 @@ fn frames_differ() -> Result<&'static str, String> {
     window.change_language("de")?;
     frames.push(("05-language-german", window.picture()));
     let german = window.texts();
-    for (name, text) in [("boxes-01-start", &boxes_start), ("boxes-04-task-started", &boxes_started)] {
+    for (name, text) in [
+        ("boxes-01-start", &boxes_start),
+        ("boxes-04-task-started", &boxes_started),
+    ] {
         let file = folder.join(format!("{name}.txt"));
         std::fs::write(&file, text).map_err(|e| format!("{}: {e}", file.display()))?;
     }

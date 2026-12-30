@@ -8,11 +8,11 @@
 
 use std::ffi::OsStr;
 
+use fs_connection_local::Message;
+use fs_connection_local::frame::{MAX_FRAME, read_frame, write_frame};
 use fs_core_command::{
     Command, CommandError, MAX_COMMAND_BYTES, Param, ParamList, ParamName, decode, encode,
 };
-use fs_connection_local::Message;
-use fs_connection_local::frame::{MAX_FRAME, read_frame, write_frame};
 use fs_core_door_wiring_kit::TestDoor;
 use fs_core_starter::Request;
 

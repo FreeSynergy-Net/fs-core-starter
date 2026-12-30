@@ -17,6 +17,7 @@
 #![warn(clippy::pedantic)]
 
 mod act;
+pub mod attach_host;
 pub mod clock;
 mod exit;
 mod hold;
@@ -28,6 +29,7 @@ mod render;
 mod starter;
 pub mod unwired;
 
+pub use attach_host::{AttachSupport, ProgramAttachHost};
 pub use clock::{Clock, MonotonicClock, open_installed};
 pub use exit::{Exit, Outcome};
 pub use input::Request;
