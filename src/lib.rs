@@ -27,6 +27,7 @@ pub mod instance;
 pub mod package;
 mod ports;
 mod render;
+pub mod spawn_frontend;
 mod starter;
 pub mod unwired;
 
@@ -38,4 +39,5 @@ pub use exit::{Exit, Outcome};
 pub use frontend::{FrontendExit, FrontendHandle, FrontendRefusal, FrontendRun};
 pub use input::Request;
 pub use ports::{ActPort, AsMint, StampSource};
+pub use spawn_frontend::{SpawnFrontend, WINDOW_BINARY};
 pub use starter::{Parts, Starter, Timing};
