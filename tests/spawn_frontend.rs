@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use fs_core_command::FrontendName;
+use fs_core_os::OsNode as _;
 use fs_core_starter::{FrontendExit, FrontendHandle, FrontendRun, SpawnFrontend, WINDOW_BINARY};
 use fs_core_value::{CheckedName as _, ProgramName};
 
@@ -43,11 +44,17 @@ fn made(script: &str) -> Rig {
 }
 
 fn start(rig: &Rig, runtime: &Path) -> Result<Box<dyn FrontendHandle>, &'static str> {
-    SpawnFrontend::new(fs_os_unix_peer::this_node(), rig.bin.clone())
+    let node = fs_os_unix_peer::this_node();
+    // the starter opens the runtime folder on the node first: a folder that is not private never reaches the start
+    let Ok(folder) = node.private_folder().open_private(runtime) else {
+        return Err("runtime-not-private");
+    };
+    SpawnFrontend::new(node, rig.bin.clone())
         .start(
             &ProgramName::parse("contacts").expect("name"),
             &FrontendName::parse("list").expect("name"),
             runtime,
+            &folder,
         )
         .map_err(|refusal| refusal.0)
 }

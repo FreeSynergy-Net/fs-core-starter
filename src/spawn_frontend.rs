@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 
 use fs_core_command::FrontendName;
-use fs_core_os::{OsNode, PathFloor, PathTarget};
+use fs_core_os::{OsNode, PathFloor, PathTarget, PrivateFolder};
 use fs_core_value::ProgramName;
 use rustix::process::{Pid, Signal, kill_process};
 
@@ -57,12 +57,11 @@ impl FrontendRun for SpawnFrontend {
         program: &ProgramName,
         frontend: &FrontendName,
         runtime: &Path,
+        // the proof that the runtime folder is private and ours: the starter opened it on the node; a start never trusts the path alone
+        _folder: &PrivateFolder,
     ) -> Result<Box<dyn FrontendHandle>, FrontendRefusal> {
         if !runtime.is_absolute() || !self.binary_folder.is_absolute() {
             return Err(FrontendRefusal("path-not-absolute"));
-        }
-        if self.node.private_folder().open_private(runtime).is_err() {
-            return Err(FrontendRefusal("runtime-not-private"));
         }
         let binary = self.binary_folder.join(WINDOW_BINARY);
         if self
