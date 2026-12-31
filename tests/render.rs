@@ -145,4 +145,5 @@ fn b8_no_person_means_no_frontend() {
         (Exit::Forbidden, vec!["no-actor".to_owned()])
     );
     assert_eq!(rig.frontends.started(), 0);
+    assert_eq!(rig.starts(), 0, "no module starts without a person");
 }
