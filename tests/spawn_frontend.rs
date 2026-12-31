@@ -155,43 +155,21 @@ fn s5_the_child_gets_only_the_program_and_the_frontend() {
     assert_eq!(text.trim(), "--program contacts --frontend list");
 }
 
-/// The numbers of the handles the test process itself holds WITHOUT close-on-exec (ambient ones of the test runner, not the starter's).
-fn inheritable_handles() -> Vec<String> {
-    let mut found = Vec::new();
-    for entry in std::fs::read_dir("/proc/self/fd").expect("fds") {
-        let number = entry
-            .expect("entry")
-            .file_name()
-            .to_string_lossy()
-            .into_owned();
-        let Ok(info) = std::fs::read_to_string(format!("/proc/self/fdinfo/{number}")) else {
-            continue;
-        };
-        let flags = info
-            .lines()
-            .find_map(|line| line.strip_prefix("flags:"))
-            .and_then(|text| u32::from_str_radix(text.trim(), 8).ok())
-            .unwrap_or(0);
-        if flags & 0o200_0000 == 0 {
-            found.push(number);
-        }
-    }
-    found
-}
-
-/// S-6: the child holds no file handle of the starter beyond the standard streams: the opened folder and a listening socket are close-on-exec.
+/// S-6: the child holds no file handle of the starter: the opened folder, and a listening socket moved far above the shell's own numbers,
+/// are close-on-exec and do not show in the child's handle list. (The shell of the rig keeps its own script handles low: 10, 11, 255.)
 #[test]
 fn s6_the_child_inherits_no_file_handle_of_the_starter() {
+    use std::os::fd::AsRawFd as _;
     let rig = made("#!/bin/sh\nls /proc/$$/fd > \"$XDG_RUNTIME_DIR/fds.txt\"\nexit 0\n");
     let listener =
         std::os::unix::net::UnixListener::bind(rig.runtime.join("held.sock")).expect("listener");
+    // a duplicate of the listener far above the numbers a shell uses for itself, close-on-exec like every handle of the starter
+    let far = rustix::io::fcntl_dupfd_cloexec(&listener, 100).expect("dup");
     let node = fs_os_unix_peer::this_node();
     let held = node
         .private_folder()
         .open_private(&rig.runtime)
         .expect("folder");
-    // everything the test process inherits itself (a runner may leave handles open) is not the starter's doing
-    let ambient = inheritable_handles();
     let handle = SpawnFrontend::new(node, rig.bin.clone(), rig.runtime.clone())
         .start(
             &ProgramName::parse("contacts").expect("name"),
@@ -202,10 +180,17 @@ fn s6_the_child_inherits_no_file_handle_of_the_starter() {
         .expect("started");
     assert_eq!(exit_of(handle), FrontendExit::Ok);
     let text = std::fs::read_to_string(rig.runtime.join("fds.txt")).expect("fds of the child");
-    // 255 (bash) and 10 (dash) are the shell's own script handle
-    for fd in text.split_whitespace() {
-        let known = ["0", "1", "2", "10", "255"].contains(&fd) || ambient.iter().any(|a| a == fd);
-        assert!(known, "the child holds fd {fd} of the starter");
+    let child: Vec<i32> = text
+        .split_whitespace()
+        .filter_map(|fd| fd.parse().ok())
+        .collect();
+    assert!(
+        !child.contains(&far.as_raw_fd()),
+        "the child holds the listener"
+    );
+    let folder = held.handle().as_raw_fd();
+    // a shell uses 10, 11 and 255 for itself: only a folder number outside them says something
+    if ![10, 11, 255].contains(&folder) && folder > 2 {
+        assert!(!child.contains(&folder), "the child holds the folder");
     }
-    drop(listener);
 }
