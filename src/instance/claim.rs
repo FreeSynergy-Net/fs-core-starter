@@ -92,20 +92,31 @@ pub fn claim(
     check: &Check,
     wait: Duration,
 ) -> Claim {
+    match open_runtime(runtime) {
+        Ok(dir) => claim_in(&Arc::new(dir), program, words, check, wait),
+        Err(cause) => Claim::Unavailable(cause),
+    }
+}
+
+/// The same claim over the runtime folder the caller OPENED already (one open per start: the frontend start uses the same handle).
+#[must_use]
+pub(crate) fn claim_in(
+    dir: &Arc<PrivateFolder>,
+    program: &ProgramName,
+    words: &[String],
+    check: &Check,
+    wait: Duration,
+) -> Claim {
     let name = format!("{program}{SOCKET_SUFFIX}");
     for _ in 0..2 {
-        let dir = match open_runtime(runtime) {
-            Ok(dir) => dir,
-            Err(cause) => return Claim::Unavailable(cause),
-        };
-        match hand_over(&through(&dir, &name), words, wait) {
+        match hand_over(&through(dir, &name), words, wait) {
             Ok(taken) => return Claim::HandedOver(taken),
             Err(error) if error.kind() == io::ErrorKind::NotFound => {}
             // a socket file nobody listens on is left over from a start that died
-            Err(error) if error.kind() == io::ErrorKind::ConnectionRefused => forget(&dir, &name),
+            Err(error) if error.kind() == io::ErrorKind::ConnectionRefused => forget(dir, &name),
             Err(_) => return Claim::Unavailable(Cause::InstanceUnreachable),
         }
-        match listen(dir, name.clone(), Arc::clone(check), wait) {
+        match listen(Arc::clone(dir), name.clone(), Arc::clone(check), wait) {
             Ok(serving) => return Claim::First(serving),
             // another first start won the place between the two calls: connect to it
             Err(error) if error.kind() == io::ErrorKind::AddrInUse => {}

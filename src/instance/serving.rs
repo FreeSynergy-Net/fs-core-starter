@@ -25,7 +25,7 @@ const QUEUE: usize = 16;
 pub struct Serving {
     /// The words of the later starts of the same program, oldest first.
     pub starts: Receiver<Vec<String>>,
-    dir: PrivateFolder,
+    dir: Arc<PrivateFolder>,
     name: String,
     stop: Arc<AtomicBool>,
     thread: Option<JoinHandle<()>>,
@@ -72,7 +72,7 @@ pub fn queue() -> (SyncSender<Vec<String>>, Receiver<Vec<String>>) {
 }
 
 pub(super) fn listen(
-    dir: PrivateFolder,
+    dir: Arc<PrivateFolder>,
     name: String,
     check: Check,
     wait: Duration,

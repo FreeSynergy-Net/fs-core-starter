@@ -8,13 +8,14 @@ use std::sync::Arc;
 
 use fs_core_command::{FrontendName, Mode, Target};
 use fs_core_module::run::EnsureError;
+use fs_core_os::PrivateFolder;
 use fs_core_value::ProgramName;
 use fs_format_fsp::{Frontend, ProgramFile};
 
 use crate::exit::{Exit, Outcome};
 use crate::frontend::{FrontendHandle, FrontendRefusal};
 use crate::input::{QUIT, Request};
-use crate::instance::{Cause, Check, Claim, claim, open_runtime};
+use crate::instance::{Check, Claim, claim_in, open_runtime};
 use crate::package::{PackageFault, open_root, read_program_file};
 use crate::ports::AsMint;
 use crate::starter::{Starter, refused};
@@ -76,7 +77,15 @@ impl Starter<'_> {
         }
         let (own, running) = (program.clone(), frontend.name.clone());
         let check: Check = Arc::new(move |words| is_a_start_of(&own, &running, words));
-        let serving = match claim(self.runtime, &program, &words, &check, self.timing.instance) {
+        // the runtime folder is opened ONCE per start, judged on the handle: the claim and the frontend start use the same handle
+        let folder = match open_runtime(self.runtime) {
+            Ok(folder) => Arc::new(folder),
+            Err(_) if request.quit() => {
+                return Outcome::with_line(Exit::Failed, "instance-unavailable");
+            }
+            Err(cause) => return Outcome::with_line(Exit::Failed, cause.word()),
+        };
+        let serving = match claim_in(&folder, &program, &words, &check, self.timing.instance) {
             Claim::HandedOver(true) => return Outcome::done(),
             Claim::HandedOver(false) => {
                 return Outcome::with_line(Exit::Failed, "instance-refused");
@@ -89,15 +98,12 @@ impl Starter<'_> {
                 return Outcome::with_line(Exit::Failed, "instance-unavailable");
             }
             Claim::First(serving) => Some(serving),
-            Claim::Unavailable(cause @ Cause::RuntimeNotPrivate) => {
-                return Outcome::with_line(Exit::Failed, cause.word());
-            }
             Claim::Unavailable(_) => None,
         };
         if let Err(outcome) = self.modules_of(&file) {
             return outcome;
         }
-        let running = match self.launch(&program, &frontend.name) {
+        let running = match self.launch(&program, &frontend.name, &folder) {
             Ok(running) => running,
             Err(outcome) => return outcome,
         };
@@ -140,16 +146,14 @@ impl Starter<'_> {
         &self,
         program: &ProgramName,
         frontend: &FrontendName,
+        folder: &PrivateFolder,
     ) -> Result<Box<dyn FrontendHandle>, Outcome> {
         // the gate before any start: the door names the person, or nothing starts (fail closed)
         if self.stamps.actor().is_none() {
             return Err(Outcome::with_line(Exit::Forbidden, "no-actor"));
         }
-        // the runtime folder is OPENED here, judged on the handle: a folder that is not private is no place to start a frontend
-        let folder = open_runtime(self.runtime)
-            .map_err(|cause| Outcome::with_line(Exit::Failed, cause.word()))?;
         self.frontends
-            .start(program, frontend, &folder)
+            .start(program, frontend, folder)
             .map_err(frontend_outcome)
     }
 }
