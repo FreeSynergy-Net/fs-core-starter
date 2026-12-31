@@ -8,6 +8,7 @@ use fs_core_command::{CodeWord, Command, CommandAnswer, FrontendName, Refusal, R
 use fs_core_value::{ModuleName, PersonRef, ProgramName};
 
 use crate::frontend::{FrontendHandle, FrontendRefusal, FrontendRun};
+use crate::installed::{InstalledProgram, InstalledPrograms, ProgramRefusal};
 use crate::ports::{ActPort, StampSource};
 
 /// The code of a refusal by a part that is not connected.
@@ -50,8 +51,18 @@ impl FrontendRun for NoFrontend {
         &self,
         _: &ProgramName,
         _: &FrontendName,
+        _: Option<&str>,
         _: &fs_core_os::PrivateFolder,
     ) -> Result<Box<dyn FrontendHandle>, FrontendRefusal> {
         Err(FrontendRefusal(NOT_WIRED))
+    }
+}
+
+/// The record of the installer is not wired: no program is known, the refusal is `not-wired`.
+pub struct NoInstalled;
+
+impl InstalledPrograms for NoInstalled {
+    fn program(&self, _: &ProgramName) -> Result<InstalledProgram, ProgramRefusal> {
+        Err(ProgramRefusal(NOT_WIRED.to_owned()))
     }
 }

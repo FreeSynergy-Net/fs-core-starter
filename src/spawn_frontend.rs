@@ -24,6 +24,16 @@ pub const WINDOW_BINARY: &str = "fs-engine-blinc-window";
 /// The environment names a window needs from the starter's own environment; nothing else is handed on.
 const WINDOW_ENVIRONMENT: [&str; 2] = ["DISPLAY", "WAYLAND_DISPLAY"];
 
+/// A plain name of a binary: lower-case letters, digits and single dashes, no way, no leading dash.
+fn plain_name(name: &str) -> bool {
+    !name.is_empty()
+        && name.len() <= 64
+        && !name.starts_with('-')
+        && name
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
+}
+
 /// Starts the window binary of the install folder.
 pub struct SpawnFrontend {
     node: &'static dyn OsNode,
@@ -60,13 +70,19 @@ impl FrontendRun for SpawnFrontend {
         &self,
         program: &ProgramName,
         frontend: &FrontendName,
+        engine: Option<&str>,
         // the proof that the runtime folder is private and ours: the starter opened it on the node; a start never trusts the path alone
         _folder: &PrivateFolder,
     ) -> Result<Box<dyn FrontendHandle>, FrontendRefusal> {
         if !self.runtime.is_absolute() || !self.binary_folder.is_absolute() {
             return Err(FrontendRefusal("path-not-absolute"));
         }
-        let binary = self.binary_folder.join(WINDOW_BINARY);
+        // the engine is the NAME of the window binary (the record's word, else the one engine of today): one plain file name, never a way
+        let name = engine.unwrap_or(WINDOW_BINARY);
+        if !plain_name(name) {
+            return Err(FrontendRefusal("engine-name-refused"));
+        }
+        let binary = self.binary_folder.join(name);
         if self
             .node
             .trusted_path()

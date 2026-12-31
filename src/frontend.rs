@@ -40,7 +40,8 @@ pub trait FrontendHandle: Send {
 
 /// Starts the frontend of a program.
 pub trait FrontendRun: Send + Sync {
-    /// Starts the frontend `frontend` of `program`; `folder` is the OPENED private runtime folder of the person (the proof that it is
+    /// Starts the frontend `frontend` of `program` in its `engine` (the name of the window binary the installer's record gives; `None` is the one
+    /// engine of today); `folder` is the OPENED private runtime folder of the person (the proof that it is
     /// private and ours). There is no path in this port: the starter places the attach socket and its files through the folder handle, and
     /// the child finds the runtime by its own environment and judges its own opened handle (the host's check of every attach word stays
     /// the authority).
@@ -51,6 +52,7 @@ pub trait FrontendRun: Send + Sync {
         &self,
         program: &ProgramName,
         frontend: &FrontendName,
+        engine: Option<&str>,
         folder: &PrivateFolder,
     ) -> Result<Box<dyn FrontendHandle>, FrontendRefusal>;
 }

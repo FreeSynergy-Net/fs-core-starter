@@ -11,7 +11,7 @@ fn main() -> std::process::ExitCode {
     use fs_core_command::CommandAnswer;
     use fs_core_format_command_line::answer_lines;
     use fs_core_module::run::{Levels, Limits, ModuleHost, ProcessStarter};
-    use fs_core_starter::unwired::{NoDoor, NoFrontend, NoWorkflowHost};
+    use fs_core_starter::unwired::{NoDoor, NoFrontend, NoInstalled, NoWorkflowHost};
     use fs_core_starter::{Exit, MonotonicClock, Parts, Request, Starter, Timing, open_installed};
 
     let mut arguments = std::env::args_os();
@@ -50,6 +50,7 @@ fn main() -> std::process::ExitCode {
     let starter = Starter::new(Parts {
         node,
         modules,
+        programs: &NoInstalled,
         frontends: &NoFrontend,
         acts: &NoWorkflowHost,
         stamps: &NoDoor,

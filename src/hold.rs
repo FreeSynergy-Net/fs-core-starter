@@ -7,12 +7,12 @@ use std::ffi::OsStr;
 use std::sync::mpsc::RecvTimeoutError;
 use std::time::Duration;
 
-use fs_core_command::FrontendName;
 use fs_core_value::ProgramName;
 
 use crate::exit::{Exit, Outcome};
 use crate::frontend::{FrontendExit, FrontendHandle};
 use crate::input::Request;
+use crate::installed::InstalledFrontend;
 use crate::instance::Serving;
 use crate::starter::Starter;
 
@@ -44,7 +44,7 @@ impl Starter<'_> {
     pub(crate) fn hold(
         &self,
         program: &ProgramName,
-        frontend: &FrontendName,
+        frontend: &InstalledFrontend,
         first: Box<dyn FrontendHandle>,
         serving: Option<&Serving>,
     ) -> Outcome {

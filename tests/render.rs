@@ -53,6 +53,25 @@ fn b1_a_program_name_starts_one_frontend_with_the_start_frontend() {
     assert!(is(&run, "tasks", "board"));
 }
 
+/// B-1b: the engine of the record's frontend goes to the start of the frontend; a record that names none gives `None` (the one engine of today).
+#[test]
+fn b1b_the_engine_of_the_record_reaches_the_frontend_start() {
+    let rig = world(Start::Listens, idle());
+    rig.tasks();
+    let (outcome, _) = started(&rig, "fs-core-starter", &["tasks"]);
+    assert_eq!(outcome, Outcome::done());
+    assert_eq!(*rig.frontends.engines.lock().unwrap(), vec![None]);
+    let named = world(Start::Listens, idle());
+    named.tasks();
+    *named.installed.engine.lock().unwrap() = Some("fs-engine-blinc-window".to_owned());
+    let (outcome, _) = started(&named, "fs-core-starter", &["tasks"]);
+    assert_eq!(outcome, Outcome::done());
+    assert_eq!(
+        *named.frontends.engines.lock().unwrap(),
+        vec![Some("fs-engine-blinc-window".to_owned())]
+    );
+}
+
 /// B-2: the call name `fs-tasks` is the same as the bare word `tasks`.
 #[test]
 fn b2_the_call_name_is_the_program() {

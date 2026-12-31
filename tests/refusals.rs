@@ -122,17 +122,18 @@ fn d4_a_module_that_cannot_start() {
     );
 }
 
-/// D-5: a program file the format refuses is `fsp-syntax`; the exit is `Usage`.
+/// D-5: a record the installer refused (`program-refused`, `frontend-missing`, ...) starts nothing: the exit is `Failed`, the line is the
+/// installer's word, no module and no frontend start.
 #[test]
-fn d5_a_program_file_with_bad_syntax() {
-    let rig = world(Start::Listens, idle());
-    rig.program(
-        "tasks",
-        "format = \"fsp/1\"\nrole = \"program\"\nunknown = 1\n",
-    );
-    let (exit, lines) = run(&rig, &["tasks"]);
-    assert_eq!(exit, Exit::Usage);
-    assert_eq!(lines[0], "refused: fsp-syntax");
+fn d5_a_refused_record_starts_nothing() {
+    for word in ["program-refused", "frontend-missing", "record-unreadable"] {
+        let rig = world(Start::Listens, idle());
+        rig.tasks();
+        *rig.installed.refuse.lock().unwrap() = Some(word);
+        let (exit, lines) = run(&rig, &["tasks"]);
+        assert_eq!((exit, lines), (Exit::Failed, vec![word.to_owned()]));
+        assert_eq!((rig.starts(), rig.frontends.started()), (0, 0));
+    }
 }
 
 /// D-7: only a program can be rendered through a frontend here; any other render target is refused.

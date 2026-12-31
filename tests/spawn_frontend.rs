@@ -52,6 +52,7 @@ fn start(rig: &Rig, runtime: &Path) -> Result<Box<dyn FrontendHandle>, &'static 
         .start(
             &ProgramName::parse("contacts").expect("name"),
             &FrontendName::parse("list").expect("name"),
+            None,
             &folder,
         )
         .map_err(|refusal| refusal.0)
@@ -78,6 +79,7 @@ fn s1_a_free_runtime_path_is_refused() {
     let relative = SpawnFrontend::new(node, rig.bin.clone(), PathBuf::from("run")).start(
         &ProgramName::parse("contacts").expect("name"),
         &FrontendName::parse("list").expect("name"),
+        None,
         &folder,
     );
     assert_eq!(relative.err().map(|r| r.0), Some("path-not-absolute"));
@@ -174,6 +176,7 @@ fn s6_the_child_inherits_no_file_handle_of_the_starter() {
         .start(
             &ProgramName::parse("contacts").expect("name"),
             &FrontendName::parse("list").expect("name"),
+            None,
             &held,
         )
         .map_err(|refusal| refusal.0)
@@ -193,4 +196,29 @@ fn s6_the_child_inherits_no_file_handle_of_the_starter() {
     if ![10, 11, 255].contains(&folder) && folder > 2 {
         assert!(!child.contains(&folder), "the child holds the folder");
     }
+}
+
+/// S-7: the engine is a plain binary name: a way, a dash first or an empty word is refused and nothing is started; a plain name is looked for in the install.
+#[test]
+fn s7_an_engine_is_a_plain_name() {
+    let rig = made("#!/bin/sh\nexit 0\n");
+    let node = fs_os_unix_peer::this_node();
+    let folder = node.private_folder().open_private(&rig.runtime).unwrap();
+    let spawn = SpawnFrontend::new(node, rig.bin.clone(), rig.runtime.clone());
+    for engine in ["../x", "a/b", "-x", "", "UPPER"] {
+        let refused = spawn.start(
+            &ProgramName::parse("contacts").expect("name"),
+            &FrontendName::parse("list").expect("name"),
+            Some(engine),
+            &folder,
+        );
+        assert_eq!(refused.err().map(|r| r.0), Some("engine-name-refused"));
+    }
+    let missing = spawn.start(
+        &ProgramName::parse("contacts").expect("name"),
+        &FrontendName::parse("list").expect("name"),
+        Some("fs-engine-other"),
+        &folder,
+    );
+    assert_eq!(missing.err().map(|r| r.0), Some("binary-untrusted"));
 }

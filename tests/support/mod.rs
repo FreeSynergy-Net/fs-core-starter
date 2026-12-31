@@ -23,7 +23,7 @@ use fs_core_starter::{Clock, Parts, Starter, Timing, open_installed};
 
 pub use fakes::Start;
 use fakes::{FakeStarter, Seen};
-use ports::{FakeActs, FakeDoor, Frontends};
+use ports::{FakeActs, FakeDoor, FakeInstalled, Frontends};
 
 pub struct World {
     pub dir: tempfile::TempDir,
@@ -33,6 +33,7 @@ pub struct World {
     pub frontends: Frontends,
     pub acts: FakeActs,
     pub door: FakeDoor,
+    pub installed: FakeInstalled,
     pub start: Start,
 }
 
@@ -69,6 +70,7 @@ pub fn world(start: Start, answer: CommandAnswer) -> World {
     std::fs::create_dir(&install).unwrap();
     let runtime = dir.path().join("run");
     private(&runtime);
+    let installed_at = install.clone();
     World {
         install,
         runtime,
@@ -81,6 +83,11 @@ pub fn world(start: Start, answer: CommandAnswer) -> World {
         door: FakeDoor {
             act_stamp: true,
             names_actor: true,
+        },
+        installed: FakeInstalled {
+            install: installed_at,
+            engine: std::sync::Mutex::new(None),
+            refuse: std::sync::Mutex::new(None),
         },
         start,
         dir,
@@ -169,6 +176,7 @@ impl World {
         Starter::new(Parts {
             node: fs_os_unix_peer::this_node(),
             modules: host,
+            programs: &self.installed,
             frontends,
             acts: &self.acts,
             stamps: &self.door,

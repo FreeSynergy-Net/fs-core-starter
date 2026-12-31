@@ -98,6 +98,8 @@ impl FrontendHandle for Handle {
 pub struct Frontends {
     pub runs: Mutex<Vec<Arc<Run>>>,
     pub refuse: Mutex<Option<&'static str>>,
+    /// The engine each start was given, in order.
+    pub engines: Mutex<Vec<Option<String>>>,
 }
 
 impl Frontends {
@@ -133,11 +135,13 @@ impl FrontendRun for Frontends {
         &self,
         program: &ProgramName,
         frontend: &FrontendName,
+        engine: Option<&str>,
         _: &fs_core_os::PrivateFolder,
     ) -> Result<Box<dyn FrontendHandle>, FrontendRefusal> {
         if let Some(word) = *self.refuse.lock().unwrap() {
             return Err(FrontendRefusal(word));
         }
+        self.engines.lock().unwrap().push(engine.map(str::to_owned));
         let run = Arc::new(Run {
             program: program.clone(),
             frontend: frontend.clone(),
@@ -152,4 +156,51 @@ impl FrontendRun for Frontends {
 
 pub fn count(counter: &AtomicU32) -> u32 {
     counter.load(Ordering::SeqCst)
+}
+
+/// The installer's record as the rig has it: the program file the rig wrote into the install folder, read like the installer does and
+/// kept as the record's plain facts (the starter never reads the file itself).
+pub struct FakeInstalled {
+    pub install: std::path::PathBuf,
+    /// An engine word for every frontend of every program (the record's `engine=`), `None` = the one engine of today.
+    pub engine: Mutex<Option<String>>,
+    /// A refusal word instead of any program.
+    pub refuse: Mutex<Option<&'static str>>,
+}
+
+impl fs_core_starter::InstalledPrograms for FakeInstalled {
+    fn program(
+        &self,
+        program: &ProgramName,
+    ) -> Result<fs_core_starter::InstalledProgram, fs_core_starter::ProgramRefusal> {
+        use fs_core_starter::{InstalledFrontend, InstalledProgram, ProgramRefusal};
+        if let Some(word) = *self.refuse.lock().unwrap() {
+            return Err(ProgramRefusal(word.to_owned()));
+        }
+        let path = self.install.join(program.to_string()).join("program.toml");
+        let Ok(text) = std::fs::read_to_string(path) else {
+            return Err(ProgramRefusal(ProgramRefusal::NOT_INSTALLED.to_owned()));
+        };
+        let file = fs_format_fsp::parse_program(&text)
+            .map_err(|_| ProgramRefusal("program-refused".to_owned()))?;
+        let engine = self.engine.lock().unwrap().clone();
+        Ok(InstalledProgram {
+            frontends: file
+                .frontends()
+                .iter()
+                .map(|frontend| InstalledFrontend {
+                    name: frontend.name.clone(),
+                    start: file
+                        .start_frontend()
+                        .is_some_and(|start| start.name == frontend.name),
+                    engine: engine.clone(),
+                })
+                .collect(),
+            needs: file
+                .modules()
+                .iter()
+                .map(|need| need.name.clone())
+                .collect(),
+        })
+    }
 }

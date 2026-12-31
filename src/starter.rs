@@ -4,9 +4,7 @@
 //! target, asks the module host to start what is needed, hands `Render` to the program's frontend and `Act` to the workflow host, and writes the
 //! answer through the format. Everything it uses is a port, given once.
 
-use std::os::fd::OwnedFd;
 use std::path::Path;
-use std::sync::OnceLock;
 use std::time::Duration;
 
 use fs_core_command::{CommandAnswer, Mode, Refusal};
@@ -17,7 +15,7 @@ use fs_core_os::OsNode;
 use crate::exit::{Exit, Outcome};
 use crate::frontend::FrontendRun;
 use crate::input::Request;
-use crate::package::PackageFault;
+use crate::installed::InstalledPrograms;
 use crate::ports::{ActPort, StampSource};
 
 /// The waits of the starter, as data the composition root may change.
@@ -44,6 +42,8 @@ pub struct Parts<'a> {
     pub node: &'static dyn OsNode,
     /// The module host, over the install folder.
     pub modules: ModuleHost,
+    /// The record of the installer: the installed programs (frontends with their engine, the modules they need).
+    pub programs: &'a dyn InstalledPrograms,
     /// The start of the frontend (the window binary that attaches to this host).
     pub frontends: &'a dyn FrontendRun,
     /// The workflow host.
@@ -60,12 +60,12 @@ pub struct Parts<'a> {
 pub struct Starter<'a> {
     pub(crate) node: &'static dyn OsNode,
     pub(crate) modules: ModuleHost,
+    pub(crate) programs: &'a dyn InstalledPrograms,
     pub(crate) frontends: &'a dyn FrontendRun,
     pub(crate) acts: &'a dyn ActPort,
     pub(crate) stamps: &'a dyn StampSource,
     pub(crate) runtime: &'a Path,
     pub(crate) timing: Timing,
-    pub(crate) root: OnceLock<Result<OwnedFd, PackageFault>>,
 }
 
 /// The outcome of a refusal: its lines written through the format, and the exit by the owner of its code.
@@ -84,12 +84,12 @@ impl<'a> Starter<'a> {
         Self {
             node: parts.node,
             modules: parts.modules,
+            programs: parts.programs,
             frontends: parts.frontends,
             acts: parts.acts,
             stamps: parts.stamps,
             runtime: parts.runtime,
             timing: parts.timing,
-            root: OnceLock::new(),
         }
     }
 
