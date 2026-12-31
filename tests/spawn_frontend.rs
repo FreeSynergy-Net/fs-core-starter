@@ -202,9 +202,9 @@ fn s6_the_child_inherits_no_file_handle_of_the_starter() {
         .expect("started");
     assert_eq!(exit_of(handle), FrontendExit::Ok);
     let text = std::fs::read_to_string(rig.runtime.join("fds.txt")).expect("fds of the child");
-    // 255 is the shell's own script handle
+    // 255 (bash) and 10 (dash) are the shell's own script handle
     for fd in text.split_whitespace() {
-        let known = ["0", "1", "2", "255"].contains(&fd) || ambient.iter().any(|a| a == fd);
+        let known = ["0", "1", "2", "10", "255"].contains(&fd) || ambient.iter().any(|a| a == fd);
         assert!(known, "the child holds fd {fd} of the starter");
     }
     drop(listener);
