@@ -31,6 +31,13 @@ pub struct Serving {
     thread: Option<JoinHandle<()>>,
 }
 
+impl Serving {
+    /// The runtime folder this serving was claimed in: a later start of the frontend uses the same opened handle.
+    pub(crate) fn folder(&self) -> &PrivateFolder {
+        &self.dir
+    }
+}
+
 impl Drop for Serving {
     fn drop(&mut self) {
         self.stop.store(true, Ordering::SeqCst);

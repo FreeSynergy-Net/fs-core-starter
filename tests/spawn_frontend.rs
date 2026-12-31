@@ -11,7 +11,6 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use fs_core_command::FrontendName;
-use fs_core_os::OsNode as _;
 use fs_core_starter::{FrontendExit, FrontendHandle, FrontendRun, SpawnFrontend, WINDOW_BINARY};
 use fs_core_value::{CheckedName as _, ProgramName};
 
@@ -73,10 +72,15 @@ fn exit_of(mut handle: Box<dyn FrontendHandle>) -> FrontendExit {
 #[test]
 fn s1_a_free_runtime_path_is_refused() {
     let rig = made("#!/bin/sh\nexit 0\n");
-    assert_eq!(
-        start(&rig, Path::new("run")).err(),
-        Some("path-not-absolute")
+    // a relative runtime path (the child's XDG_RUNTIME_DIR) is refused even when the folder handle is the real one
+    let node = fs_os_unix_peer::this_node();
+    let folder = node.private_folder().open_private(&rig.runtime).unwrap();
+    let relative = SpawnFrontend::new(node, rig.bin.clone(), PathBuf::from("run")).start(
+        &ProgramName::parse("contacts").expect("name"),
+        &FrontendName::parse("list").expect("name"),
+        &folder,
     );
+    assert_eq!(relative.err().map(|r| r.0), Some("path-not-absolute"));
     std::fs::set_permissions(&rig.runtime, std::fs::Permissions::from_mode(0o755)).unwrap();
     assert_eq!(start(&rig, &rig.runtime).err(), Some("runtime-not-private"));
 }
