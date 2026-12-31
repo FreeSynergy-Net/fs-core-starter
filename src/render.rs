@@ -153,7 +153,7 @@ impl Starter<'_> {
             return Err(Outcome::with_line(Exit::Failed, "runtime-dir-not-private"));
         };
         self.frontends
-            .start(program, frontend, self.runtime, &folder)
+            .start(program, frontend, &folder)
             .map_err(frontend_outcome)
     }
 }
