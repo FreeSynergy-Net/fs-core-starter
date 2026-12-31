@@ -18,3 +18,4 @@
 - [ ] 1.1. Start the child from the judged handle (`fexecve`) as soon as `fs-core-os` offers one; today the binary is judged by its path and started by its path.
 - [ ] 1.1. K3 (land head): `open_runtime` still calls `fs_os_unix_peer::this_node()`; take the starter's own node (Parts/Starter holds it) so the claim, the frontend start and the module host judge on ONE node.
 - [ ] 1.1. K4 (land head): `SpawnFrontend::new` takes the runtime path and the starter opens the folder from its own `runtime`; at the `main.rs` wiring both come from ONE value, with a row that the child's `XDG_RUNTIME_DIR` equals the folder the claim opened.
+- [ ] 1.1. M2b (land head): a row asks the flag directly: FD_CLOEXEC set (`fcntl F_GETFD`) on the real handles the starter holds at a frontend start, the `PrivateFolder` from `open_runtime` and the `Serving` listener from `claim_in`; no shell, no number guessing (row S-6 uses a duplicate the test makes, so it proves the child's side only).
