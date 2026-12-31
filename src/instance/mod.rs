@@ -13,6 +13,6 @@ mod serving;
 mod wire;
 
 pub use claim::{Cause, Check, Claim, SOCKET_SUFFIX, claim};
-pub(crate) use claim::open_runtime;
+pub(crate) use claim::{claim_in, open_runtime};
 pub use serving::{Serving, queue, serve_one};
 pub use wire::{MAX_WORD_BYTES, MAX_WORDS, answered, request};
