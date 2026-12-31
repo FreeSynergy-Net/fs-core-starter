@@ -14,7 +14,7 @@ use fs_format_fsp::{Frontend, ProgramFile};
 use crate::exit::{Exit, Outcome};
 use crate::frontend::{FrontendHandle, FrontendRefusal};
 use crate::input::{QUIT, Request};
-use crate::instance::{Check, Claim, claim};
+use crate::instance::{Cause, Check, Claim, claim, open_runtime};
 use crate::package::{PackageFault, open_root, read_program_file};
 use crate::ports::AsMint;
 use crate::starter::{Starter, refused};
@@ -89,8 +89,8 @@ impl Starter<'_> {
                 return Outcome::with_line(Exit::Failed, "instance-unavailable");
             }
             Claim::First(serving) => Some(serving),
-            Claim::Unavailable("runtime-dir-not-private") => {
-                return Outcome::with_line(Exit::Failed, "runtime-dir-not-private");
+            Claim::Unavailable(cause @ Cause::RuntimeNotPrivate) => {
+                return Outcome::with_line(Exit::Failed, cause.word());
             }
             Claim::Unavailable(_) => None,
         };
@@ -146,12 +146,8 @@ impl Starter<'_> {
             return Err(Outcome::with_line(Exit::Forbidden, "no-actor"));
         }
         // the runtime folder is OPENED here, judged on the handle: a folder that is not private is no place to start a frontend
-        let Ok(folder) = fs_os_unix_peer::this_node()
-            .private_folder()
-            .open_private(self.runtime)
-        else {
-            return Err(Outcome::with_line(Exit::Failed, "runtime-dir-not-private"));
-        };
+        let folder = open_runtime(self.runtime)
+            .map_err(|cause| Outcome::with_line(Exit::Failed, cause.word()))?;
         self.frontends
             .start(program, frontend, &folder)
             .map_err(frontend_outcome)
