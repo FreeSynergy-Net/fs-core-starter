@@ -78,7 +78,7 @@ impl Starter<'_> {
         let (own, running) = (program.clone(), frontend.name.clone());
         let check: Check = Arc::new(move |words| is_a_start_of(&own, &running, words));
         // the runtime folder is opened ONCE per start, judged on the handle: the claim and the frontend start use the same handle
-        let folder = match open_runtime(self.runtime) {
+        let folder = match open_runtime(self.node, self.runtime) {
             Ok(folder) => Arc::new(folder),
             Err(_) if request.quit() => {
                 return Outcome::with_line(Exit::Failed, "instance-unavailable");

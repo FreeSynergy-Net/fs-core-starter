@@ -5,7 +5,7 @@
 use std::io;
 use std::os::fd::AsRawFd as _;
 
-use fs_core_os::PrivateFolder;
+use fs_core_os::{OsNode, PrivateFolder};
 use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -56,9 +56,11 @@ impl Cause {
 }
 
 /// Opens the runtime folder and judges it on the handle: the ONE place both the claim and the start of a frontend open it.
-pub(crate) fn open_runtime(runtime: &Path) -> Result<PrivateFolder, Cause> {
-    fs_os_unix_peer::this_node()
-        .private_folder()
+pub(crate) fn open_runtime(
+    node: &'static dyn OsNode,
+    runtime: &Path,
+) -> Result<PrivateFolder, Cause> {
+    node.private_folder()
         .open_private(runtime)
         .map_err(|_| Cause::RuntimeNotPrivate)
 }
@@ -86,13 +88,14 @@ fn hand_over(path: &Path, words: &[String], wait: Duration) -> io::Result<bool> 
 /// `wait` bounds every read and write.
 #[must_use]
 pub fn claim(
+    node: &'static dyn OsNode,
     runtime: &Path,
     program: &ProgramName,
     words: &[String],
     check: &Check,
     wait: Duration,
 ) -> Claim {
-    match open_runtime(runtime) {
+    match open_runtime(node, runtime) {
         Ok(dir) => claim_in(&Arc::new(dir), program, words, check, wait),
         Err(cause) => Claim::Unavailable(cause),
     }

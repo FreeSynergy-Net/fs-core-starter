@@ -12,6 +12,7 @@ use std::time::Duration;
 use fs_core_command::{CommandAnswer, Mode, Refusal};
 use fs_core_format_command_line::answer_lines;
 use fs_core_module::run::ModuleHost;
+use fs_core_os::OsNode;
 
 use crate::exit::{Exit, Outcome};
 use crate::frontend::FrontendRun;
@@ -39,6 +40,8 @@ impl Default for Timing {
 
 /// What the starter is given, once.
 pub struct Parts<'a> {
+    /// The node this starter runs on: the ONE node that judges the runtime folder (the claim and the frontend start) and the module host.
+    pub node: &'static dyn OsNode,
     /// The module host, over the install folder.
     pub modules: ModuleHost,
     /// The start of the frontend (the window binary that attaches to this host).
@@ -55,6 +58,7 @@ pub struct Parts<'a> {
 
 /// The starter. It can run several requests at once.
 pub struct Starter<'a> {
+    pub(crate) node: &'static dyn OsNode,
     pub(crate) modules: ModuleHost,
     pub(crate) frontends: &'a dyn FrontendRun,
     pub(crate) acts: &'a dyn ActPort,
@@ -78,6 +82,7 @@ impl<'a> Starter<'a> {
     #[must_use]
     pub fn new(parts: Parts<'a>) -> Self {
         Self {
+            node: parts.node,
             modules: parts.modules,
             frontends: parts.frontends,
             acts: parts.acts,

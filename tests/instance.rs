@@ -120,18 +120,39 @@ fn c4_a_left_over_socket_is_replaced() {
 #[test]
 fn c5_words_that_are_no_start_are_not_taken() {
     let rig = world(Start::Listens, idle());
-    let Claim::First(serving) = claim(&rig.runtime, &name("notes"), &[], &check(), WAIT) else {
+    let Claim::First(serving) = claim(
+        fs_os_unix_peer::this_node(),
+        &rig.runtime,
+        &name("notes"),
+        &[],
+        &check(),
+        WAIT,
+    ) else {
         panic!("the first claim serves");
     };
     let words = arguments(&["fs:tasks.delete-all"]);
     assert!(matches!(
-        claim(&rig.runtime, &name("notes"), &words, &check(), WAIT),
+        claim(
+            fs_os_unix_peer::this_node(),
+            &rig.runtime,
+            &name("notes"),
+            &words,
+            &check(),
+            WAIT
+        ),
         Claim::HandedOver(false)
     ));
     assert!(serving.starts.try_recv().is_err());
     let words = arguments(&["fs:program/notes"]);
     assert!(matches!(
-        claim(&rig.runtime, &name("notes"), &words, &check(), WAIT),
+        claim(
+            fs_os_unix_peer::this_node(),
+            &rig.runtime,
+            &name("notes"),
+            &words,
+            &check(),
+            WAIT
+        ),
         Claim::HandedOver(true)
     ));
     assert_eq!(serving.starts.recv_timeout(WAIT).unwrap(), words);
@@ -147,7 +168,14 @@ fn c6_a_runtime_folder_that_is_not_private_starts_nothing() {
     )
     .unwrap();
     assert!(matches!(
-        claim(&rig.runtime, &name("notes"), &[], &check(), WAIT),
+        claim(
+            fs_os_unix_peer::this_node(),
+            &rig.runtime,
+            &name("notes"),
+            &[],
+            &check(),
+            WAIT
+        ),
         Claim::Unavailable(Cause::RuntimeNotPrivate)
     ));
     rig.program("notes", &program_text("notes", &[], &[("page", true)]));

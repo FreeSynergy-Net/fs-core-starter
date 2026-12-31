@@ -140,6 +140,14 @@ impl World {
 
     /// A starter over the install folder as it is now.
     pub fn starter(&self) -> Starter<'_> {
+        self.starter_over(&self.frontends)
+    }
+
+    /// The same starter over a frontend start of the caller (the real start, for the rows that look at the child).
+    pub fn starter_over<'a>(
+        &'a self,
+        frontends: &'a dyn fs_core_starter::FrontendRun,
+    ) -> Starter<'a> {
         let host = ModuleHost::new(
             fs_os_unix_peer::this_node(),
             open_installed(&self.install, &FixedClock(1234)).unwrap(),
@@ -159,8 +167,9 @@ impl World {
             Levels::default(),
         );
         Starter::new(Parts {
+            node: fs_os_unix_peer::this_node(),
             modules: host,
-            frontends: &self.frontends,
+            frontends,
             acts: &self.acts,
             stamps: &self.door,
             runtime: &self.runtime,

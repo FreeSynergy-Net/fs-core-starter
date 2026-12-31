@@ -48,6 +48,7 @@ fn main() -> std::process::ExitCode {
         Levels::default(),
     );
     let starter = Starter::new(Parts {
+        node,
         modules,
         frontends: &NoFrontend,
         acts: &NoWorkflowHost,
