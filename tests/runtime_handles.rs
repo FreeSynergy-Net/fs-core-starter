@@ -55,7 +55,7 @@ fn look(runtime: &Path, given: &Path) -> Result<(), String> {
     if Path::new(seen.trim()) != given {
         return Err(format!("the child names {}", seen.trim()));
     }
-    let socket = listening_inode("/notes.window.sock").ok_or("the claim does not listen")?;
+    let socket = listening_inode("/handles.window.sock").ok_or("the claim does not listen")?;
     let (mut folders, mut listeners) = (0, 0);
     for entry in std::fs::read_dir("/proc/self/fd").map_err(|e| e.to_string())? {
         let number = entry
@@ -101,7 +101,7 @@ fn the_child_runtime_is_the_claimed_folder_and_the_held_handles_are_close_on_exe
     )
     .unwrap();
     std::fs::set_permissions(&binary, std::fs::Permissions::from_mode(0o700)).unwrap();
-    rig.program("notes", &program_text("notes", &[], &[("page", true)]));
+    rig.program("handles", &program_text("handles", &[], &[("page", true)]));
     let spawn = SpawnFrontend::new(
         fs_os_unix_peer::this_node(),
         bin.clone(),
@@ -110,12 +110,12 @@ fn the_child_runtime_is_the_claimed_folder_and_the_held_handles_are_close_on_exe
     let runtime = std::fs::canonicalize(&rig.runtime).unwrap();
     std::thread::scope(|scope| {
         let starter = rig.starter_over(&spawn);
-        let request = Request::parse(OsStr::new("fs-notes"), &arguments(&[])).unwrap();
+        let request = Request::parse(OsStr::new("fs-handles"), &arguments(&[])).unwrap();
         let running = scope.spawn(move || starter.run(&request));
         let checked = look(&runtime, &rig.runtime);
         // always end the window and the program, so a failed look never leaves the starter waiting
         std::fs::write(runtime.join("go"), "go").unwrap();
-        rig.quit("notes");
+        rig.quit("handles");
         let outcome = running.join().unwrap();
         assert_eq!(checked, Ok(()));
         assert_eq!(outcome, fs_core_starter::Outcome::done());
