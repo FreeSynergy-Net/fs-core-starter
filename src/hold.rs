@@ -68,7 +68,7 @@ impl Starter<'_> {
                 Next::Quit => return Outcome::done(),
                 Next::Reopen => {}
             }
-            running = match self.launch(program, frontend) {
+            running = match self.launch(program, frontend, serving.folder()) {
                 Ok(running) => running,
                 Err(outcome) => return outcome,
             };
