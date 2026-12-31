@@ -50,7 +50,6 @@ impl FrontendRun for NoFrontend {
         &self,
         _: &ProgramName,
         _: &FrontendName,
-        _: &std::path::Path,
         _: &fs_core_os::PrivateFolder,
     ) -> Result<Box<dyn FrontendHandle>, FrontendRefusal> {
         Err(FrontendRefusal(NOT_WIRED))
