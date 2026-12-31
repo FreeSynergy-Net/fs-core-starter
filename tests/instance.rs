@@ -13,7 +13,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use fs_core_command::CommandAnswer;
-use fs_core_starter::instance::{Check, Claim, SOCKET_SUFFIX, claim};
+use fs_core_starter::instance::{Cause, Check, Claim, SOCKET_SUFFIX, claim};
 use fs_core_starter::{Exit, Outcome, Request};
 use support::{Start, arguments, name, private, program_text, record, world};
 
@@ -148,7 +148,7 @@ fn c6_a_runtime_folder_that_is_not_private_starts_nothing() {
     .unwrap();
     assert!(matches!(
         claim(&rig.runtime, &name("notes"), &[], &check(), WAIT),
-        Claim::Unavailable("runtime-dir-not-private")
+        Claim::Unavailable(Cause::RuntimeNotPrivate)
     ));
     rig.program("notes", &program_text("notes", &[], &[("page", true)]));
     let outcome = rig.starter().run(&request("notes"));

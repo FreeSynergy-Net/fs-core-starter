@@ -30,8 +30,37 @@ pub enum Claim {
     First(Serving),
     /// A window of the program runs: it was told, this start ends. `true` when it took the words.
     HandedOver(bool),
-    /// The runtime folder is not usable; the word says why. The program starts without the single-instance rule.
-    Unavailable(&'static str),
+    /// The runtime folder is not usable; the cause says why. The program starts without the single-instance rule.
+    Unavailable(Cause),
+}
+
+/// Why the single-instance place is not usable (a typed cause; the stable word is [`Cause::word`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Cause {
+    /// The runtime folder is not private and ours.
+    RuntimeNotPrivate,
+    /// The socket of the program could not be reached or made.
+    InstanceUnreachable,
+}
+
+impl Cause {
+    /// The stable word of the cause, for the person and the audit.
+    #[must_use]
+    pub const fn word(self) -> &'static str {
+        match self {
+            Self::RuntimeNotPrivate => "runtime-dir-not-private",
+            Self::InstanceUnreachable => "instance-unreachable",
+        }
+    }
+}
+
+/// Opens the runtime folder and judges it on the handle: the ONE place both the claim and the start of a frontend open it.
+pub(crate) fn open_runtime(runtime: &Path) -> Result<PrivateFolder, Cause> {
+    fs_os_unix_peer::this_node()
+        .private_folder()
+        .open_private(runtime)
+        .map_err(|_| Cause::RuntimeNotPrivate)
 }
 
 /// The path of the socket file `name` through the open handle of the private folder.
@@ -65,25 +94,23 @@ pub fn claim(
 ) -> Claim {
     let name = format!("{program}{SOCKET_SUFFIX}");
     for _ in 0..2 {
-        let Ok(dir) = fs_os_unix_peer::this_node()
-            .private_folder()
-            .open_private(runtime)
-        else {
-            return Claim::Unavailable("runtime-dir-not-private");
+        let dir = match open_runtime(runtime) {
+            Ok(dir) => dir,
+            Err(cause) => return Claim::Unavailable(cause),
         };
         match hand_over(&through(&dir, &name), words, wait) {
             Ok(taken) => return Claim::HandedOver(taken),
             Err(error) if error.kind() == io::ErrorKind::NotFound => {}
             // a socket file nobody listens on is left over from a start that died
             Err(error) if error.kind() == io::ErrorKind::ConnectionRefused => forget(&dir, &name),
-            Err(_) => return Claim::Unavailable("instance-unreachable"),
+            Err(_) => return Claim::Unavailable(Cause::InstanceUnreachable),
         }
         match listen(dir, name.clone(), Arc::clone(check), wait) {
             Ok(serving) => return Claim::First(serving),
             // another first start won the place between the two calls: connect to it
             Err(error) if error.kind() == io::ErrorKind::AddrInUse => {}
-            Err(_) => return Claim::Unavailable("instance-unreachable"),
+            Err(_) => return Claim::Unavailable(Cause::InstanceUnreachable),
         }
     }
-    Claim::Unavailable("instance-unreachable")
+    Claim::Unavailable(Cause::InstanceUnreachable)
 }
