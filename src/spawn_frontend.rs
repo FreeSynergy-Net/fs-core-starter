@@ -28,15 +28,19 @@ const WINDOW_ENVIRONMENT: [&str; 2] = ["DISPLAY", "WAYLAND_DISPLAY"];
 pub struct SpawnFrontend {
     node: &'static dyn OsNode,
     binary_folder: PathBuf,
+    runtime: PathBuf,
 }
 
 impl SpawnFrontend {
-    /// A start over the node and the binary folder of OUR install (absolute; the binary is looked for by its name only below it).
+    /// A start over the node, the binary folder of OUR install (absolute; the binary is looked for by its name only below it) and the
+    /// runtime path as the child's `XDG_RUNTIME_DIR` value (the starter's own; it is a NAME for the child, never a proof: the port hands
+    /// over the OPENED folder, and the child opens and judges its own handle).
     #[must_use]
-    pub fn new(node: &'static dyn OsNode, binary_folder: PathBuf) -> Self {
+    pub fn new(node: &'static dyn OsNode, binary_folder: PathBuf, runtime: PathBuf) -> Self {
         Self {
             node,
             binary_folder,
+            runtime,
         }
     }
 
@@ -56,11 +60,10 @@ impl FrontendRun for SpawnFrontend {
         &self,
         program: &ProgramName,
         frontend: &FrontendName,
-        runtime: &Path,
         // the proof that the runtime folder is private and ours: the starter opened it on the node; a start never trusts the path alone
         _folder: &PrivateFolder,
     ) -> Result<Box<dyn FrontendHandle>, FrontendRefusal> {
-        if !runtime.is_absolute() || !self.binary_folder.is_absolute() {
+        if !self.runtime.is_absolute() || !self.binary_folder.is_absolute() {
             return Err(FrontendRefusal("path-not-absolute"));
         }
         let binary = self.binary_folder.join(WINDOW_BINARY);
@@ -74,9 +77,7 @@ impl FrontendRun for SpawnFrontend {
         }
         let child = Command::new(&binary)
             .env_clear()
-            .envs(Self::environment(runtime))
-            .arg("--runtime")
-            .arg(runtime)
+            .envs(Self::environment(&self.runtime))
             .arg("--program")
             .arg(program.to_string())
             .arg("--frontend")

@@ -49,11 +49,10 @@ fn start(rig: &Rig, runtime: &Path) -> Result<Box<dyn FrontendHandle>, &'static 
     let Ok(folder) = node.private_folder().open_private(runtime) else {
         return Err("runtime-not-private");
     };
-    SpawnFrontend::new(node, rig.bin.clone())
+    SpawnFrontend::new(node, rig.bin.clone(), runtime.to_path_buf())
         .start(
             &ProgramName::parse("contacts").expect("name"),
             &FrontendName::parse("list").expect("name"),
-            runtime,
             &folder,
         )
         .map_err(|refusal| refusal.0)
@@ -140,4 +139,14 @@ fn s4_the_exit_follows_the_child_and_a_stop_ends_it() {
     assert_eq!(handle.exit(), None);
     handle.stop();
     assert_eq!(exit_of(handle), FrontendExit::Failed);
+}
+
+/// S-5: the child is told its program and frontend by name and nothing else: no runtime path in its arguments (it reads `XDG_RUNTIME_DIR`).
+#[test]
+fn s5_the_child_gets_only_the_program_and_the_frontend() {
+    let rig = made("#!/bin/sh\necho \"$@\" > \"$XDG_RUNTIME_DIR/args.txt\"\nexit 0\n");
+    let handle = start(&rig, &rig.runtime).expect("started");
+    assert_eq!(exit_of(handle), FrontendExit::Ok);
+    let text = std::fs::read_to_string(rig.runtime.join("args.txt")).expect("args of the child");
+    assert_eq!(text.trim(), "--program contacts --frontend list");
 }
