@@ -7,9 +7,7 @@
 
 use fs_compositor::compose::ComposeSettings;
 use fs_compositor::description::{KnownBlocks, Name, ReadLimits, read_description};
-use fs_compositor::windows::{
-    Compositor, CompositorLimits, Connection, Parts, PortSet, Views,
-};
+use fs_compositor::windows::{Compositor, CompositorLimits, Connection, Parts, PortSet, Views};
 use fs_compositor_contract::{
     ActorRef, Engine, FrontendRef, LookRef, OpenWindow, Picture, Size, SizeCeiling, Target,
 };

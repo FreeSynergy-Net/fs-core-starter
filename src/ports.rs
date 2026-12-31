@@ -3,8 +3,8 @@
 //! Pattern: Port - three small traits, each with the real part behind it chosen in one place (the composition root). The starter holds
 //! no door, no workflow host and no naming scheme of the compositor.
 
-use fs_core_command::{Command, CommandAnswer, FrontendName};
 use fs_compositor_contract::{ActorRef, FrontendRef, Target};
+use fs_core_command::{Command, CommandAnswer, FrontendName};
 use fs_core_connector::Signed;
 use fs_core_module::run::Mint;
 use fs_core_value::{ModuleName, ProgramName};

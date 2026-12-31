@@ -34,8 +34,7 @@ fn t2_the_kit_is_a_test_tool_only() {
     assert!(!closure.contains("fs-compositor-kit"));
     assert!(!closure.contains("fs-core-engine-contract"));
     assert!(
-        table(&read("Cargo.toml"), "[dev-dependencies]")
-            .contains(&"fs-compositor-kit".to_owned())
+        table(&read("Cargo.toml"), "[dev-dependencies]").contains(&"fs-compositor-kit".to_owned())
     );
 }
 
