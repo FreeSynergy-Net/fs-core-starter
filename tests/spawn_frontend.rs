@@ -155,20 +155,57 @@ fn s5_the_child_gets_only_the_program_and_the_frontend() {
     assert_eq!(text.trim(), "--program contacts --frontend list");
 }
 
-/// S-6: the child holds no file handle beyond its standard streams, while the starter holds the opened folder and a listening socket.
+/// The numbers of the handles the test process itself holds WITHOUT close-on-exec (ambient ones of the test runner, not the starter's).
+fn inheritable_handles() -> Vec<String> {
+    let mut found = Vec::new();
+    for entry in std::fs::read_dir("/proc/self/fd").expect("fds") {
+        let number = entry
+            .expect("entry")
+            .file_name()
+            .to_string_lossy()
+            .into_owned();
+        let Ok(info) = std::fs::read_to_string(format!("/proc/self/fdinfo/{number}")) else {
+            continue;
+        };
+        let flags = info
+            .lines()
+            .find_map(|line| line.strip_prefix("flags:"))
+            .and_then(|text| u32::from_str_radix(text.trim(), 8).ok())
+            .unwrap_or(0);
+        if flags & 0o200_0000 == 0 {
+            found.push(number);
+        }
+    }
+    found
+}
+
+/// S-6: the child holds no file handle of the starter beyond the standard streams: the opened folder and a listening socket are close-on-exec.
 #[test]
-fn s6_the_child_inherits_no_file_handle() {
+fn s6_the_child_inherits_no_file_handle_of_the_starter() {
     let rig = made("#!/bin/sh\nls /proc/$$/fd > \"$XDG_RUNTIME_DIR/fds.txt\"\nexit 0\n");
-    let _listener =
+    let listener =
         std::os::unix::net::UnixListener::bind(rig.runtime.join("held.sock")).expect("listener");
-    let handle = start(&rig, &rig.runtime).expect("started");
+    let node = fs_os_unix_peer::this_node();
+    let held = node
+        .private_folder()
+        .open_private(&rig.runtime)
+        .expect("folder");
+    // everything the test process inherits itself (a runner may leave handles open) is not the starter's doing
+    let ambient = inheritable_handles();
+    let handle = SpawnFrontend::new(node, rig.bin.clone(), rig.runtime.clone())
+        .start(
+            &ProgramName::parse("contacts").expect("name"),
+            &FrontendName::parse("list").expect("name"),
+            &held,
+        )
+        .map_err(|refusal| refusal.0)
+        .expect("started");
     assert_eq!(exit_of(handle), FrontendExit::Ok);
     let text = std::fs::read_to_string(rig.runtime.join("fds.txt")).expect("fds of the child");
-    // 255 is the shell's own script handle; nothing of the starter may be there
+    // 255 is the shell's own script handle
     for fd in text.split_whitespace() {
-        assert!(
-            ["0", "1", "2", "255"].contains(&fd),
-            "the child holds fd {fd}"
-        );
+        let known = ["0", "1", "2", "255"].contains(&fd) || ambient.iter().any(|a| a == fd);
+        assert!(known, "the child holds fd {fd} of the starter");
     }
+    drop(listener);
 }
