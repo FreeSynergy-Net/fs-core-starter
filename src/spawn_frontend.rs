@@ -112,9 +112,45 @@ impl FrontendHandle for Process {
     fn raise(&mut self) {}
 
     fn stop(&mut self) {
-        let pid = i32::try_from(self.child.id()).ok().and_then(Pid::from_raw);
-        if let Some(pid) = pid {
+        if let Some(pid) = self.running_pid() {
             let _ = kill_process(pid, Signal::TERM);
+        }
+    }
+}
+
+impl Process {
+    /// The pid to signal, only while the child is NOT reaped: a reaped pid can be reused by another process, so nothing is sent after
+    /// `try_wait` has seen the end.
+    fn running_pid(&mut self) -> Option<Pid> {
+        match self.child.try_wait() {
+            Ok(None) => i32::try_from(self.child.id()).ok().and_then(Pid::from_raw),
+            _ => None,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// M1: a stop after the child ended signals nothing (the pid may be reused); a running child is a target.
+    #[test]
+    fn stop_after_the_child_ended_signals_nothing() {
+        let mut ended = Process {
+            child: Command::new("true").spawn().expect("true"),
+        };
+        while ended.exit().is_none() {
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        assert!(ended.running_pid().is_none());
+        ended.stop();
+        let mut running = Process {
+            child: Command::new("sleep").arg("30").spawn().expect("sleep"),
+        };
+        assert!(running.running_pid().is_some());
+        running.stop();
+        while running.exit().is_none() {
+            std::thread::sleep(std::time::Duration::from_millis(5));
         }
     }
 }

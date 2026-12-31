@@ -154,3 +154,21 @@ fn s5_the_child_gets_only_the_program_and_the_frontend() {
     let text = std::fs::read_to_string(rig.runtime.join("args.txt")).expect("args of the child");
     assert_eq!(text.trim(), "--program contacts --frontend list");
 }
+
+/// S-6: the child holds no file handle beyond its standard streams, while the starter holds the opened folder and a listening socket.
+#[test]
+fn s6_the_child_inherits_no_file_handle() {
+    let rig = made("#!/bin/sh\nls /proc/$$/fd > \"$XDG_RUNTIME_DIR/fds.txt\"\nexit 0\n");
+    let _listener =
+        std::os::unix::net::UnixListener::bind(rig.runtime.join("held.sock")).expect("listener");
+    let handle = start(&rig, &rig.runtime).expect("started");
+    assert_eq!(exit_of(handle), FrontendExit::Ok);
+    let text = std::fs::read_to_string(rig.runtime.join("fds.txt")).expect("fds of the child");
+    // 255 is the shell's own script handle; nothing of the starter may be there
+    for fd in text.split_whitespace() {
+        assert!(
+            ["0", "1", "2", "255"].contains(&fd),
+            "the child holds fd {fd}"
+        );
+    }
+}
