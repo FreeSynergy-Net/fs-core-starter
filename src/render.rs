@@ -52,6 +52,10 @@ fn start_frontend<'f>(
 
 impl Starter<'_> {
     pub(crate) fn render(&self, request: &Request) -> Outcome {
+        // the gate sits before the package, the instance claim and the module starts: the door names the person, or nothing happens (fail closed)
+        if self.stamps.actor().is_none() {
+            return Outcome::with_line(Exit::Forbidden, "no-actor");
+        }
         let Some(program) = request.program() else {
             return Outcome::with_line(Exit::Usage, "render-target-unsupported");
         };
