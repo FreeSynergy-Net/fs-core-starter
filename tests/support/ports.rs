@@ -175,14 +175,14 @@ impl fs_core_starter::InstalledPrograms for FakeInstalled {
     ) -> Result<fs_core_starter::InstalledProgram, fs_core_starter::ProgramRefusal> {
         use fs_core_starter::{InstalledFrontend, InstalledProgram, ProgramRefusal};
         if let Some(word) = *self.refuse.lock().unwrap() {
-            return Err(ProgramRefusal(word.to_owned()));
+            return Err(ProgramRefusal::from_word(word));
         }
         let path = self.install.join(program.to_string()).join("program.toml");
         let Ok(text) = std::fs::read_to_string(path) else {
-            return Err(ProgramRefusal(ProgramRefusal::NOT_INSTALLED.to_owned()));
+            return Err(ProgramRefusal::NotInstalled);
         };
-        let file = fs_format_fsp::parse_program(&text)
-            .map_err(|_| ProgramRefusal("program-refused".to_owned()))?;
+        let file =
+            fs_format_fsp::parse_program(&text).map_err(|_| ProgramRefusal::ProgramRefused)?;
         let engine = self.engine.lock().unwrap().clone();
         Ok(InstalledProgram {
             frontends: file

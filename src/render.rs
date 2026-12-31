@@ -98,13 +98,13 @@ impl Starter<'_> {
 
     fn package(&self, program: &ProgramName) -> Result<InstalledProgram, Outcome> {
         self.programs.program(program).map_err(|refusal| {
-            if refusal.0 == ProgramRefusal::NOT_INSTALLED {
+            if refusal == ProgramRefusal::NotInstalled {
                 Outcome::with_line(
                     Exit::NotInstalled,
                     format!("program-not-installed: {program}"),
                 )
             } else {
-                Outcome::with_line(Exit::Failed, refusal.0)
+                Outcome::with_line(Exit::Failed, refusal.word())
             }
         })
     }

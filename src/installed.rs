@@ -14,7 +14,8 @@ pub struct InstalledFrontend {
     pub name: FrontendName,
     /// Whether it is the one a start without a frontend name takes.
     pub start: bool,
-    /// The engine the frontend runs in (the name of its window binary); `None` is the one engine of today.
+    /// The engine the frontend runs in, by NAME (`blinc`): the window binary is `fs-engine-<name>-window` by one fixed rule; `None` is the one
+    /// engine of today (`blinc`).
     pub engine: Option<String>,
 }
 
@@ -41,14 +42,57 @@ impl InstalledProgram {
     }
 }
 
-/// Why the record gives no program: one closed word of the installer (`not-installed`, `program-refused`, `program-missing`,
-/// `program-mismatch`, `frontend-refused`, `frontend-missing`, `record-unreadable`).
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ProgramRefusal(pub String);
+/// Why the record gives no program: the closed words of the installer. A refusal carries no facts.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum ProgramRefusal {
+    /// The program is not installed at all.
+    NotInstalled,
+    /// The program file was refused when the installer read it.
+    ProgramRefused,
+    /// The program file is gone.
+    ProgramMissing,
+    /// The program file is not the one the installer recorded (its hash differs).
+    ProgramMismatch,
+    /// A frontend file was refused when the installer read it.
+    FrontendRefused,
+    /// A frontend file is gone.
+    FrontendMissing,
+    /// The record could not be read (also every word of the installer that this starter does not know).
+    RecordUnreadable,
+}
 
 impl ProgramRefusal {
-    /// The word that says a program is not installed at all.
-    pub const NOT_INSTALLED: &'static str = "not-installed";
+    /// The installer's word of this refusal.
+    #[must_use]
+    pub const fn word(self) -> &'static str {
+        match self {
+            Self::NotInstalled => "not-installed",
+            Self::ProgramRefused => "program-refused",
+            Self::ProgramMissing => "program-missing",
+            Self::ProgramMismatch => "program-mismatch",
+            Self::FrontendRefused => "frontend-refused",
+            Self::FrontendMissing => "frontend-missing",
+            Self::RecordUnreadable => "record-unreadable",
+        }
+    }
+
+    /// The refusal of an installer's word; a word that is not one of the seven is `RecordUnreadable` (never a free text on the screen).
+    #[must_use]
+    pub fn from_word(word: &str) -> Self {
+        [
+            Self::NotInstalled,
+            Self::ProgramRefused,
+            Self::ProgramMissing,
+            Self::ProgramMismatch,
+            Self::FrontendRefused,
+            Self::FrontendMissing,
+            Self::RecordUnreadable,
+        ]
+        .into_iter()
+        .find(|refusal| refusal.word() == word)
+        .unwrap_or(Self::RecordUnreadable)
+    }
 }
 
 /// The read of the installer's record.

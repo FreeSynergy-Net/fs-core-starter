@@ -198,27 +198,46 @@ fn s6_the_child_inherits_no_file_handle_of_the_starter() {
     }
 }
 
-/// S-7: the engine is a plain binary name: a way, a dash first or an empty word is refused and nothing is started; a plain name is looked for in the install.
+/// S-7: the engine is a NAME and the binary is `fs-engine-<name>-window` by one rule: a way, a dash first, last or doubled, an empty or upper-case
+/// word is refused and nothing starts; the default engine and the name `blinc` are the same binary; the name of a module binary, a tool or the
+/// starter itself only names an `fs-engine-...-window` that is not there, so nothing starts either.
 #[test]
-fn s7_an_engine_is_a_plain_name() {
+fn s7_an_engine_is_a_name_not_a_binary() {
     let rig = made("#!/bin/sh\nexit 0\n");
     let node = fs_os_unix_peer::this_node();
     let folder = node.private_folder().open_private(&rig.runtime).unwrap();
     let spawn = SpawnFrontend::new(node, rig.bin.clone(), rig.runtime.clone());
-    for engine in ["../x", "a/b", "-x", "", "UPPER"] {
-        let refused = spawn.start(
-            &ProgramName::parse("contacts").expect("name"),
-            &FrontendName::parse("list").expect("name"),
-            Some(engine),
-            &folder,
-        );
-        assert_eq!(refused.err().map(|r| r.0), Some("engine-name-refused"));
+    let attempt = |engine: Option<&str>| {
+        spawn
+            .start(
+                &ProgramName::parse("contacts").expect("name"),
+                &FrontendName::parse("list").expect("name"),
+                engine,
+                &folder,
+            )
+            .map(|_| ())
+            .map_err(|refusal| refusal.0)
+    };
+    for bad in [
+        "../x",
+        "a/b",
+        "-x",
+        "x-",
+        "a--b",
+        "",
+        "UPPER",
+        "fs-engine-blinc-window/x",
+    ] {
+        assert_eq!(attempt(Some(bad)), Err("engine-name-refused"), "{bad}");
     }
-    let missing = spawn.start(
-        &ProgramName::parse("contacts").expect("name"),
-        &FrontendName::parse("list").expect("name"),
-        Some("fs-engine-other"),
-        &folder,
-    );
-    assert_eq!(missing.err().map(|r| r.0), Some("binary-untrusted"));
+    // other binaries of the install folder are not reachable by a name
+    for other in ["fs-core-starter", "fs-core-module", "fs-tool-release"] {
+        std::fs::write(rig.bin.join(other), "#!/bin/sh\nexit 0\n").unwrap();
+        std::fs::set_permissions(rig.bin.join(other), std::fs::Permissions::from_mode(0o700))
+            .unwrap();
+        assert_eq!(attempt(Some(other)), Err("binary-untrusted"), "{other}");
+    }
+    // the default and the name `blinc` are the one window binary
+    assert_eq!(attempt(None), Ok(()));
+    assert_eq!(attempt(Some("blinc")), Ok(()));
 }

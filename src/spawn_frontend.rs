@@ -24,14 +24,19 @@ pub const WINDOW_BINARY: &str = "fs-engine-blinc-window";
 /// The environment names a window needs from the starter's own environment; nothing else is handed on.
 const WINDOW_ENVIRONMENT: [&str; 2] = ["DISPLAY", "WAYLAND_DISPLAY"];
 
-/// A plain name of a binary: lower-case letters, digits and single dashes, no way, no leading dash.
-fn plain_name(name: &str) -> bool {
+/// The one engine of today, by name.
+pub const DEFAULT_ENGINE: &str = "blinc";
+
+/// An engine NAME: one to 32 lower-case words of letters and digits, single dashes between them (no leading, trailing or double dash).
+fn engine_name(name: &str) -> bool {
     !name.is_empty()
-        && name.len() <= 64
-        && !name.starts_with('-')
-        && name
-            .bytes()
-            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
+        && name.len() <= 32
+        && name.split('-').all(|word| {
+            !word.is_empty()
+                && word
+                    .bytes()
+                    .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit())
+        })
 }
 
 /// Starts the window binary of the install folder.
@@ -77,12 +82,13 @@ impl FrontendRun for SpawnFrontend {
         if !self.runtime.is_absolute() || !self.binary_folder.is_absolute() {
             return Err(FrontendRefusal("path-not-absolute"));
         }
-        // the engine is the NAME of the window binary (the record's word, else the one engine of today): one plain file name, never a way
-        let name = engine.unwrap_or(WINDOW_BINARY);
-        if !plain_name(name) {
+        // the engine is a NAME (the record's word, else the one engine of today): the binary is `fs-engine-<name>-window` by this one rule,
+        // so a word from a package header can never pick another binary of the install (a module, a tool, the starter itself)
+        let name = engine.unwrap_or(DEFAULT_ENGINE);
+        if !engine_name(name) {
             return Err(FrontendRefusal("engine-name-refused"));
         }
-        let binary = self.binary_folder.join(name);
+        let binary = self.binary_folder.join(format!("fs-engine-{name}-window"));
         if self
             .node
             .trusted_path()

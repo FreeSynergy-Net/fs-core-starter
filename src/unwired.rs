@@ -58,11 +58,11 @@ impl FrontendRun for NoFrontend {
     }
 }
 
-/// The record of the installer is not wired: no program is known, the refusal is `not-wired`.
+/// The record of the installer is not wired: no program is known, the refusal is `record-unreadable`.
 pub struct NoInstalled;
 
 impl InstalledPrograms for NoInstalled {
     fn program(&self, _: &ProgramName) -> Result<InstalledProgram, ProgramRefusal> {
-        Err(ProgramRefusal(NOT_WIRED.to_owned()))
+        Err(ProgramRefusal::RecordUnreadable)
     }
 }

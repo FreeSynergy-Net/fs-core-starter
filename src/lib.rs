@@ -40,5 +40,5 @@ pub use frontend::{FrontendExit, FrontendHandle, FrontendRefusal, FrontendRun};
 pub use input::Request;
 pub use installed::{InstalledFrontend, InstalledProgram, InstalledPrograms, ProgramRefusal};
 pub use ports::{ActPort, AsMint, StampSource};
-pub use spawn_frontend::{SpawnFrontend, WINDOW_BINARY};
+pub use spawn_frontend::{DEFAULT_ENGINE, SpawnFrontend, WINDOW_BINARY};
 pub use starter::{Parts, Starter, Timing};
