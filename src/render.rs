@@ -5,18 +5,19 @@
 
 use std::ffi::OsStr;
 use std::sync::Arc;
+use std::sync::mpsc::RecvTimeoutError;
 use std::time::Duration;
 
 use fs_core_command::{FrontendName, Mode, Target};
 use fs_core_compositor_contract::{
-    ActorRef, EngineCode, EngineEvent, EngineRefusal, EventCursor, OpenWindow, WindowRef,
+    ActorRef, EngineCode, EngineEvent, EngineRefusal, EventCursor, OpenWindow, WindowExit, WindowRef,
 };
 use fs_core_format_program_file::{Frontend, ProgramFile};
 use fs_core_module::run::EnsureError;
 use fs_core_value::ProgramName;
 
 use crate::exit::{Exit, Outcome};
-use crate::input::Request;
+use crate::input::{QUIT, Request};
 use crate::instance::{Check, Claim, Serving, claim};
 use crate::package::{PackageFault, open_root, read_program_file};
 use crate::ports::AsMint;
@@ -34,6 +35,29 @@ fn is_a_start_of(program: &ProgramName, frontend: &FrontendName, words: &[String
             && request.program().as_ref() == Some(program)
             && asked.is_none_or(|named| named == frontend)
     })
+}
+
+/// The words a later start handed over ask the running program to end.
+fn is_a_quit(words: &[String]) -> bool {
+    Request::parse(OsStr::new(""), words).is_ok_and(|request| request.quit())
+}
+
+/// How the wait for a window ended.
+enum Waited {
+    /// The window ended with this exit.
+    Closed(WindowExit),
+    /// A start asked the program to end.
+    Quit,
+    /// The compositor refused.
+    Refused(Outcome),
+}
+
+/// What a program without a window waits for.
+enum Next {
+    /// A later start wants a window again.
+    Reopen,
+    /// The person quit the program.
+    Quit,
 }
 
 fn engine_outcome(refusal: &EngineRefusal) -> Outcome {
@@ -76,13 +100,23 @@ impl Starter<'_> {
         let Some(frontend) = start_frontend(&file, wanted) else {
             return Outcome::with_line(Exit::Usage, "frontend-unknown");
         };
-        let words = [request.command().target_text()];
+        let mut words = vec![request.command().target_text()];
+        if request.quit() {
+            words.push(QUIT.to_owned());
+        }
         let (own, running) = (program.clone(), frontend.name.clone());
         let check: Check = Arc::new(move |words| is_a_start_of(&own, &running, words));
         let serving = match claim(self.runtime, &program, &words, &check, self.timing.instance) {
             Claim::HandedOver(true) => return Outcome::done(),
             Claim::HandedOver(false) => {
                 return Outcome::with_line(Exit::Failed, "instance-refused");
+            }
+            // a quit finds nobody to quit: nothing is started for it
+            Claim::First(_) if request.quit() => {
+                return Outcome::with_line(Exit::Failed, "not-running");
+            }
+            Claim::Unavailable(_) if request.quit() => {
+                return Outcome::with_line(Exit::Failed, "instance-unavailable");
             }
             Claim::First(serving) => Some(serving),
             Claim::Unavailable(_) => None,
@@ -94,7 +128,7 @@ impl Starter<'_> {
             Ok(window) => window,
             Err(outcome) => return outcome,
         };
-        let outcome = self.wait(window, serving.as_ref());
+        let outcome = self.hold(&program, &frontend.name, window, serving.as_ref());
         self.opened
             .lock()
             .expect("the list of opened programs is never poisoned")
@@ -157,8 +191,65 @@ impl Starter<'_> {
         Ok(window)
     }
 
-    /// Waits until the window ends. A later start of the same program raises it; the exit is the exit of the window.
-    fn wait(&self, window: WindowRef, serving: Option<&Serving>) -> Outcome {
+    /// The program lives until it is quit: a window closed with `Ok` DETACHES (the modules and their workflows keep running in this
+    /// process, a later start of the same program opens a window again); a window that ends with a failure, a compositor refusal, or a
+    /// program with no instance socket (nothing could ask it for a window again) ends it as before.
+    fn hold(
+        &self,
+        program: &ProgramName,
+        frontend: &FrontendName,
+        first: WindowRef,
+        serving: Option<&Serving>,
+    ) -> Outcome {
+        let mut window = first;
+        loop {
+            let exit = match self.wait(window, serving) {
+                Waited::Quit => return Outcome::done(),
+                Waited::Refused(outcome) => return outcome,
+                Waited::Closed(exit) => exit,
+            };
+            let ended = Outcome {
+                exit: Exit::of_window(exit),
+                lines: Vec::new(),
+            };
+            let Some(serving) = serving else {
+                return ended;
+            };
+            if ended.exit != Exit::Ok {
+                return ended;
+            }
+            self.opened
+                .lock()
+                .expect("the list of opened programs is never poisoned")
+                .retain(|name| name != program);
+            match self.detached(serving) {
+                Next::Quit => return Outcome::done(),
+                Next::Reopen => {}
+            }
+            window = match self.open(program, frontend) {
+                Ok(window) => window,
+                Err(outcome) => return outcome,
+            };
+        }
+    }
+
+    /// Waits while no window is shown: a later start asks for a window again, or a quit ends the program.
+    fn detached(&self, serving: &Serving) -> Next {
+        loop {
+            match serving
+                .starts
+                .recv_timeout(self.timing.poll.max(Duration::from_millis(1)))
+            {
+                Ok(words) if is_a_quit(&words) => return Next::Quit,
+                Ok(_) => return Next::Reopen,
+                Err(RecvTimeoutError::Timeout) => {}
+                Err(RecvTimeoutError::Disconnected) => return Next::Quit,
+            }
+        }
+    }
+
+    /// Waits until the window ends. A later start of the same program raises it; a quit ends the program.
+    fn wait(&self, window: WindowRef, serving: Option<&Serving>) -> Waited {
         let mut cursor = EventCursor::first();
         loop {
             match self.engine.events(cursor) {
@@ -171,18 +262,18 @@ impl Starter<'_> {
                         } = event
                             && *closed == window
                         {
-                            return Outcome {
-                                exit: Exit::of_window(*exit),
-                                lines: Vec::new(),
-                            };
+                            return Waited::Closed(*exit);
                         }
                     }
                     cursor = batch.next;
                 }
-                Err(refusal) => return engine_outcome(&refusal),
+                Err(refusal) => return Waited::Refused(engine_outcome(&refusal)),
             }
             if let Some(serving) = serving {
-                while serving.starts.try_recv().is_ok() {
+                while let Ok(words) = serving.starts.try_recv() {
+                    if is_a_quit(&words) {
+                        return Waited::Quit;
+                    }
                     let _ = self.engine.raise(window);
                 }
             }
