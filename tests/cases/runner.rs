@@ -9,14 +9,16 @@ mod clock_window;
 mod compile_fail;
 #[path = "context_refs.rs"]
 mod context_refs;
+#[path = "demo/mod.rs"]
+mod demo;
+#[path = "demo_live_rows.rs"]
+mod demo_live_rows;
+#[path = "../../examples/demo_window/runs.rs"]
+mod demo_live_runs;
 #[path = "demo_rows.rs"]
 mod demo_rows;
-#[path = "demo_views.rs"]
-mod demo_views;
 #[path = "demo_window.rs"]
 mod demo_window;
-#[path = "demo_window_text.rs"]
-mod demo_window_text;
 #[path = "door.rs"]
 mod door;
 #[path = "groups_clock.rs"]
@@ -129,7 +131,7 @@ fn selected(request: &Request, id: &str) -> bool {
 pub fn main() {
     let request = request();
     let install = install::Install::find();
-    let groups: [&[Row]; 12] = [
+    let groups: [&[Row]; 13] = [
         &ROWS,
         &groups_install::ROWS,
         &groups_clock::ROWS,
@@ -142,6 +144,7 @@ pub fn main() {
         &groups_decisions::ROWS,
         &listing::ROWS,
         &demo_rows::ROWS,
+        &demo_live_rows::ROWS,
     ];
     let verdicts: Vec<(&str, Verdict)> = groups
         .into_iter()

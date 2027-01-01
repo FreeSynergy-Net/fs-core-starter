@@ -13,7 +13,7 @@ use fs_module_clock_window::LanguageClockViews;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use crate::runner::demo_window_text::SAMPLE_TASKS;
+use super::text::SAMPLE_TASKS;
 
 /// The status line: its text and whether it shows a problem.
 pub struct Status {

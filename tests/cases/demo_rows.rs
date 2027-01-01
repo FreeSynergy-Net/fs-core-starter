@@ -9,8 +9,8 @@ use std::path::PathBuf;
 use fs_core_compositor::windows::InputOutcome;
 use fs_core_value::Reference;
 
+use crate::runner::demo::text::{FIRST_STATUS, SAMPLE_TASKS};
 use crate::runner::demo_window::DemoWindow;
-use crate::runner::demo_window_text::{FIRST_STATUS, SAMPLE_TASKS};
 use crate::runner::rows::{Row, Verdict, green, red};
 
 /// The rows of the group.
